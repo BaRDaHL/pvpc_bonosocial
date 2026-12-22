@@ -13,6 +13,8 @@ horas que faltan hasta el corte (periodo y, si ya se conoce, su precio), y devue
   semanas o, si no hay bastantes, el perfil) y entran en la previsión, en un acumulado
   provisional (`acumulado_estimado`) y en los kWh bonificables que quedan. El `acumulado` sigue
   siendo solo lo medido.
+- **sin publicar** (v2.0.1): horas posteriores al último dato cuando la fuente lleva más retraso del
+  normal. Lo medido cuenta 0 kWh en ellas, pero la previsión las estima igual que las pendientes.
 
 El IVA y el IEE son los de la fecha de emisión prevista (corte + días hasta la emisión).
 """
@@ -42,6 +44,9 @@ class HoraMedida:
     periodo: str
     pcb_mwh: Decimal
     teu_mwh: Decimal
+    # False: no dice lo que se consume a esa hora (sin dato, que cuenta 0 kWh en lo medido, o la primera
+    # tras un corte del medidor, con lo acumulado en él). No entra en el perfil de consumo.
+    representativa: bool = True
 
     @property
     def coste_energia(self) -> Decimal:
@@ -115,12 +120,18 @@ def _tipo(inicio: datetime, valle: bool) -> tuple[bool, int]:
     return (valle, inicio.hour)
 
 
+def _representativas(medidas: Sequence[HoraMedida]) -> Sequence[HoraMedida]:
+    """Las horas que sirven de muestra del consumo (todas, si no lo es ninguna)."""
+    return [m for m in medidas if m.representativa] or medidas
+
+
 def perfil_reciente(
     medidas: Sequence[HoraMedida], valle_todo_el_dia: dict[date, bool], dias: int = DIAS_PERFIL
 ) -> dict[tuple[bool, int], Decimal]:
     """kWh medios por (tipo de día, hora del día) en los últimos `dias` días medidos."""
     if not medidas:
         return {}
+    medidas = _representativas(medidas)
     ultimo = max(m.inicio.date() for m in medidas)
     desde = ultimo - timedelta(days=dias - 1)
     sumas: dict[tuple[bool, int], list[Decimal]] = {}
@@ -162,7 +173,7 @@ def estimar_pendientes(
     es sábado, domingo o festivo), el perfil por tipo de día y hora, como las horas futuras.
     """
     por_hora: dict[tuple[date, int], list[Decimal]] = {}
-    for m in recientes:
+    for m in _representativas(recientes):
         por_hora.setdefault((m.inicio.date(), m.inicio.hour), []).append(m.kwh)
     out: dict[datetime, Decimal] = {}
     for h in pendientes:
@@ -227,12 +238,15 @@ def estimar_periodo(
     dias_perfil: int = DIAS_PERFIL,
     cambios_suministro: Mapping[date, Suministro] | None = None,
     pendientes: Sequence[HoraFutura] = (),
+    sin_publicar: Sequence[HoraFutura] = (),
 ) -> Estimacion:
     """Acumulado hasta hoy y previsión al corte de un periodo (`inicio` excluido).
 
     `historial` son horas medidas anteriores al periodo: solo sirven para el perfil de
     consumo (al principio del periodo hay pocos días propios). `pendientes` son horas ya
     pasadas del periodo sin dato todavía (posteriores a la última publicada): se estiman.
+    `sin_publicar`, lo mismo con más retraso del normal: también están en `medidas`, con 0 kWh, y solo
+    se estiman en la previsión.
     """
     if corte <= inicio:
         raise ValueError(f"Periodo vacío: {inicio} → {corte}")
@@ -272,7 +286,7 @@ def estimar_periodo(
     margen = _margen_reciente(recientes)
     margen_global = sum(margen.values(), Decimal(0)) / len(margen) if margen else Decimal(0)
 
-    base_pendientes = estimar_pendientes(recientes, pendientes, perfil, valle_todo_el_dia)
+    base_pendientes = estimar_pendientes(recientes, [*pendientes, *sin_publicar], perfil, valle_todo_el_dia)
 
     # Lo que no depende de la escala se calcula una sola vez por hora (la previsión se suma tres veces:
     # media, baja y alta): (inicio en UTC, día, periodo, kWh base, diferencial PCB − TEU).
@@ -289,7 +303,7 @@ def estimar_periodo(
         return out
 
     horas_pendientes = _preparar(pendientes)
-    horas_que_faltan = [*horas_pendientes, *_preparar(futuras)]
+    horas_que_faltan = [*horas_pendientes, *_preparar(sin_publicar), *_preparar(futuras)]
 
     def _sumar(
         horas: Sequence[tuple[datetime, date, str, Decimal, Decimal]],
@@ -352,7 +366,7 @@ def estimar_periodo(
                 cambios_suministro=cambios,
             )
     baja = alta = None
-    if futuras or pendientes:
+    if futuras or pendientes or sin_publicar:
         bajo, alto = _escalas_rango(recientes, dias_perfil)
         baja = _prevision(bajo)[0].total
         alta = _prevision(alto)[0].total
@@ -377,6 +391,7 @@ def _escalas_rango(recientes: Sequence[HoraMedida], dias: int) -> tuple[Decimal,
     """Consumo diario de un día bajo y uno alto (percentiles 20 y 80) frente a la media."""
     if not recientes:
         return Decimal(1), Decimal(1)
+    recientes = _representativas(recientes)
     ultimo = max(m.inicio.date() for m in recientes)
     desde = ultimo - timedelta(days=dias - 1)
     por_dia: dict[date, Decimal] = {}

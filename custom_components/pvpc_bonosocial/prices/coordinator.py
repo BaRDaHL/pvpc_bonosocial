@@ -21,9 +21,11 @@ from ..const import (
     ATTR_BETTER_PRICE_TARGET,
     ATTR_PRICE_MODE,
     ATTR_TARIFF,
+    CONF_BONO,
     DEFAULT_BETTER_PRICE_TARGET,
     DEFAULT_PRICE_MODE,
     DOMAIN,
+    SUBENTRY_SUMINISTRO,
     normalize_better_price_target,
     normalize_price_mode,
 )
@@ -58,6 +60,20 @@ ISSUE_PEAJES = "tabla_peajes_desfasada"
 ISSUE_TARIFAS = "tarifas_por_revisar"
 DIAS_AVISO_PEAJES = 7  # días publicados más recientes en los que se mira si la tabla casa
 MAX_HORAS_EN_AVISO = 6
+# Descuento de la tabla de tarifas que se aplica a cada tipo de bono: solo interesa a quien lo tiene.
+DESCUENTO_DE_BONO = {
+    "vulnerable": "descuento_bono_vulnerable",
+    "severo": "descuento_bono_severo",
+    "severo_exclusion": "descuento_bono_severo",
+}
+# Lo que se añade en el aviso al nombre de un descuento provisional.
+DESCUENTO_PROVISIONAL = {
+    "es": "{nombre}: se aplica un {valor} % provisional",
+    "en": "{nombre}: a provisional {valor}% is applied",
+    "ca": "{nombre}: s'aplica un {valor} % provisional",
+    "gl": "{nombre}: aplícase un {valor} % provisional",
+    "eu": "{nombre}: behin-behineko % {valor} aplikatzen da",
+}
 # Nombre de cada concepto de la tabla de tarifas (engine/tarifas.json) en el aviso de valores por
 # revisar, en el idioma de HA. Un concepto que no esté aquí sale con su clave.
 NOMBRES_CONCEPTO = {
@@ -391,17 +407,34 @@ class ElecPricesDataUpdateCoordinator(  # pylint: disable=too-few-public-methods
 
     def _vigilar_tarifas(self) -> None:
         """Aviso si algún valor regulado de hoy pasó su fecha de revisión (`revisar_desde`): el
-        motor lo sigue usando, pero la tabla puede no tener aún los valores del año nuevo."""
+        motor lo sigue usando, pero la tabla puede no tener aún los valores del año nuevo. El descuento del
+        bono solo cuenta si algún suministro lo tiene y, si es provisional, se dice cuál se aplica."""
         if self.historico is None:
             return
         tarifas = self.historico.tarifas
-        por_revisar = tarifas.por_revisar(dt_util.now(REFERENCE_TZ).date())
+        con_bono = {
+            DESCUENTO_DE_BONO.get(sub.data.get(CONF_BONO, ""))
+            for sub in self.config_entry.subentries.values()
+            if sub.subentry_type == SUBENTRY_SUMINISTRO
+        }
+        por_revisar = {
+            c: v
+            for c, v in tarifas.por_revisar(dt_util.now(REFERENCE_TZ).date()).items()
+            if c not in DESCUENTO_DE_BONO.values() or c in con_bono
+        }
         if not por_revisar:
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_TARIFAS)
             return
         desde = min(v.revisar_desde for v in por_revisar.values() if v.revisar_desde)
         lengua = idioma(self.hass.config.language)
-        nombres = NOMBRES_CONCEPTO[lengua]
+        nombres = dict(NOMBRES_CONCEPTO[lengua])
+        for c in con_bono & por_revisar.keys():
+            if por_revisar[c].provisional:
+                valor = por_revisar[c].valor * 100
+                cifras = ".0f" if valor == int(valor) else ".1f"
+                nombres[c] = DESCUENTO_PROVISIONAL[lengua].format(
+                    nombre=nombres[c], valor=numero(valor, cifras, lengua)
+                )
         ir.async_create_issue(
             self.hass,
             DOMAIN,

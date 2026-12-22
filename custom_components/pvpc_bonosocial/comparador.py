@@ -103,7 +103,7 @@ def _f(x: Decimal | None) -> float | None:
 def pct_bono_medio(tarifas: Any, bono: Bono, inicio: date, fin: date) -> Decimal | None:
     """% medio del descuento del bono entre `inicio` y `fin` (exclusivo), por días; None sin bono.
 
-    El % cambia por fecha (42,5 % en 2026, 35 % desde 2027 si no se prorroga): para comparar el
+    El % cambia por fecha (42,5 % hasta el 31-ene-2027, 35 % después si no se prorroga): para comparar el
     descuento de la ventana con el de los próximos 12 meses hay que prorratearlo."""
     if bono is Bono.NINGUNO:
         return None

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass, field
@@ -59,9 +60,10 @@ class Vigencia:
 class Tarifas:
     """Resuelve el valor vigente de cada concepto en un día."""
 
-    def __init__(self, conceptos: Mapping[str, tuple[Vigencia, ...]], version: str) -> None:
+    def __init__(self, conceptos: Mapping[str, tuple[Vigencia, ...]], version: str, huella: str = "") -> None:
         self._conceptos = dict(conceptos)
         self.version = version
+        self.huella = huella  # cambia con cualquier cambio de la tabla, aunque no cambie la versión
 
     @classmethod
     def desde_dict(cls, datos: Mapping[str, Any]) -> Tarifas:
@@ -72,7 +74,8 @@ class Tarifas:
             valores = tuple(_vigencia(v) for v in c["valores"])
             _comprobar_solapes(nombre, valores)
             conceptos[nombre] = valores
-        return cls(conceptos, str(datos.get("version", "")))
+        huella = hashlib.sha256(json.dumps(datos, sort_keys=True).encode()).hexdigest()[:16]
+        return cls(conceptos, str(datos.get("version", "")), huella)
 
     @classmethod
     def empaquetadas(cls) -> Tarifas:

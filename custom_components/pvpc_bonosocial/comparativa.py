@@ -239,7 +239,7 @@ def prevision_con_bono(
     El bono rebaja un % de la parte con derecho (potencia y kWh hasta el tope): en la ventana, lo
     pagado frente a lo que se habría pagado sin bono da el descuento efectivo, que ya lleva el tope.
     Ese descuento se escala al % que regirá en los próximos 12 meses (prorrateado por días: el
-    42,5 % de 2026 baja al 35 % en 2027 si no se prorroga). Sin los % del bono, el de la ventana.
+    42,5 % baja al 35 % el 1-feb-2027 si no se prorroga). Sin los % del bono, el de la ventana.
     """
     if not ventana.con_bono or not ventana.pagada_con_bono or not ventana.pagado_sin_bono_anual:
         return None

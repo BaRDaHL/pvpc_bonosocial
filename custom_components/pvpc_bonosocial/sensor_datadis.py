@@ -15,7 +15,15 @@ from .const import DOMAIN, PREFIJO_ENTIDADES, SUBENTRY_DATADIS
 from .cuenta_datadis import CuentaDatadis
 from .helpers import primera_subentrada
 
-ESTADOS = ["ok", "sin_datos", "sin_datos_recientes", "esperando", "credenciales", "no_responde"]
+ESTADOS = [
+    "ok",
+    "faltan_meses",
+    "sin_datos",
+    "sin_datos_recientes",
+    "esperando",
+    "credenciales",
+    "no_responde",
+]
 
 
 class EstadoDatadis(CoordinatorEntity[CuentaDatadis], SensorEntity):

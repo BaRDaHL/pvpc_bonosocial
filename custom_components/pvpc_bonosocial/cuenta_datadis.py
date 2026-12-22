@@ -8,6 +8,10 @@ como fuente de consumo de un suministro («estadística externa») o usar como r
 Datadis no da datos, no pasa nada: el sensor de estado lo dice y se sigue intentando cada día;
 cuando vuelva, se rellena hacia atrás. También se pueden importar los CSV de datadis.es.
 
+Si el rango de la consulta diaria llega vacío, o falla dos veces seguidas, se pide mes a mes. Los meses que
+faltan van en el Store (`meses_pendientes`): si un 429 o un fallo lo corta, sigue con ellos en las consultas
+diarias siguientes, y mientras tanto el estado es «faltan_meses».
+
 «Descargar histórico completo» (al reconfigurar la cuenta) pide en segundo plano lo que queda por detrás
 de la ventana diaria, hasta donde Datadis deja (dos años: el mes actual − 23). Primero el rango entero; si
 falla o llega vacío, mes a mes. El estado va en el Store de la cuenta (`historico`): un reinicio, un 429 o
@@ -20,6 +24,8 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+from calendar import monthrange
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -64,6 +70,8 @@ TRAS_FALLO = timedelta(hours=3)
 TRAS_LIMITE = timedelta(hours=24, minutes=10)
 MISMA_CONSULTA = timedelta(hours=24)
 ENTRE_MES_A_MES = timedelta(days=7)  # rango vacío: mes a mes como mucho una vez por semana
+FALLOS_RANGO = 2  # veces seguidas que falla el rango de varios meses antes de pasar a mes a mes
+FALLOS_SEGUIDOS = 2  # meses seguidos que fallan antes de dejar el mes a mes para otro día
 DIAS_SOLAPE = 7  # se vuelve a pedir la última semana por si Datadis la corrige
 DIAS_PRIMERA_VEZ = 395  # 13 meses: el arrastre del bono mira 12
 # Con más registros que esto (unos 3 meses: la primera descarga o un CSV grande), la curva se analiza en
@@ -213,6 +221,9 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
         # Una sola descarga a la vez (la diaria o el histórico): las dos reescriben la estadística.
         self._bloqueo = asyncio.Lock()
         self._tarea_historico: asyncio.Task | None = None
+        # Meses del histórico ya recibidos y aún sin guardar: solo para enseñar el progreso. No se quitan de
+        # `pendientes` hasta guardarlos, para no perderlos si HA se para a mitad.
+        self._historico_recibidos = 0
 
     @property
     def estadistica_id(self) -> str:
@@ -240,6 +251,8 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
             estado = "sin_datos" if self._estado.get("ultima_consulta") else "esperando"
         elif date.fromisoformat(ultimo) < hoy - timedelta(days=DIAS_SIN_DATOS):
             estado = "sin_datos_recientes"
+        elif self._estado.get("meses_pendientes"):
+            estado = "faltan_meses"
         else:
             estado = "ok"
         return {
@@ -255,6 +268,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
             else self._estado.get("horas_estimadas", 0),
             "dias_rechazados": dict(self._estado.get("rechazados") or {}),
             "dias_incompletos": dict(self._estado.get("incompletos") or {}),
+            "meses_pendientes": sorted(self._estado.get("meses_pendientes") or {}),
             "estadistica": self.estadistica_id,
             "detalle_error": self._estado.get("detalle_error"),
             "historico": self._resumen_historico(),
@@ -270,7 +284,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
             "desde": h["desde"],
             "hasta": h["hasta"],
             # None: falta la consulta del rango entero; si no, los meses que quedan por pedir uno a uno.
-            "meses_pendientes": None if pendientes is None else len(pendientes),
+            "meses_pendientes": None if pendientes is None else len(pendientes) - self._historico_recibidos,
             "horas": h.get("horas", 0),
             "dias_descartados": h.get("descartados", 0),
             "meses_sin_datos": list(h.get("sin_datos") or []),
@@ -294,6 +308,8 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
                 h.pop("proximo", None)  # el histórico pendiente, también ya
         if "horas_por_dia" not in self._estado:
             await self._async_contar_horas()
+        if "meses_pendientes" not in self._estado and "horas_por_dia" in self._estado:
+            self._estado["meses_pendientes"] = self._meses_a_medias()
         # Con el histórico descargándose, la diaria espera a la siguiente comprobación (10 min).
         if self._toca_consultar(ahora) and not self._bloqueo.locked():
             async with self._bloqueo:
@@ -307,16 +323,30 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
         hoy = dt_util.now(REFERENCE_TZ).date()
         desde = desde_diaria(hoy, self._estado.get("ultimo_dia"))
         session = async_get_clientsession(self.hass)
+        hechos: set[str] = set()  # meses que ya no faltan; se quitan de los pendientes al guardarlos
         try:
             token = await async_login(session, datos[CONF_DATADIS_USUARIO], datos[CONF_DATADIS_CLAVE])
-            respuesta = await self._async_pedir(session, token, desde, hoy, ahora)
-            if not respuesta.registros and self._toca_mes_a_mes(desde, hoy, ahora):
-                respuesta = await self._async_mes_a_mes(session, token, desde, hoy, ahora)
-            elif respuesta.registros:
+            respuesta, fallo = await self._async_rango_diario(session, token, desde, hoy, ahora)
+            con_rango = bool(respuesta.registros)
+            if con_rango:
+                hechos = {m.strftime("%Y-%m") for m in meses(desde, hoy)}
+            elif self._toca_mes_a_mes(desde, hoy, ahora):
+                self._estado["mes_a_mes"] = ahora.isoformat()
+                previos = self._estado.get("meses_pendientes") or {}
+                self._estado["meses_pendientes"] = {
+                    **previos,
+                    **{c: previos.get(c, {}) for m in meses(desde, hoy) if (c := m.strftime("%Y-%m"))},
+                }
+            recibidos, corte = await self._async_meses_pendientes(
+                session, token, hoy, ahora, hechos, respuesta
+            )
+            if not con_rango and not recibidos and (corte or fallo):
+                raise corte or fallo
+            hechos |= recibidos
+            if con_rango and corte is None:
                 extra = await self._async_reintentar(session, token, desde, hoy, ahora)
-                respuesta = Respuesta(
-                    respuesta.registros + extra.registros, respuesta.errores + extra.errores
-                )
+                respuesta.registros.extend(extra.registros)
+                respuesta.errores.extend(extra.errores)
         except ConsultaRepetida as exc:  # se hizo hace menos de 24 h (p. ej. al recrear la cuenta)
             self._estado["proxima_consulta"] = (exc.cuando + timedelta(minutes=5)).isoformat()
         except CredencialesInvalidas as exc:
@@ -332,6 +362,27 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
                 detalle_error="; ".join(dict.fromkeys(respuesta.errores))[:300] or None,
             )
             await self._async_guardar_curva(await self._async_curva(respuesta.registros))
+            self._quitar_pendientes(hechos)
+
+    async def _async_rango_diario(
+        self, session: Any, token: str, desde: date, hasta: date, ahora: datetime
+    ) -> tuple[Respuesta, DatadisNoResponde | None]:
+        """La consulta diaria. Si abarca varios meses y falla `FALLOS_RANGO` veces seguidas (y no por el
+        límite de consultas), devuelve el fallo en vez de lanzarlo, para seguir mes a mes: Datadis puede no
+        poder con el rango entero y sí con cada mes. El usuario ya se ha identificado, así que no es suyo.
+        """
+        try:
+            respuesta = await self._async_pedir(session, token, desde, hasta, ahora)
+        except DatadisNoResponde as exc:
+            if "429" in str(exc) or desde.replace(day=1) == hasta.replace(day=1):
+                raise
+            self._estado["fallos_rango"] = self._estado.get("fallos_rango", 0) + 1
+            if self._estado["fallos_rango"] < FALLOS_RANGO:
+                raise
+            _LOGGER.info("%s: el rango entero falla (%s): mes a mes", self.subentrada.title, exc)
+            return Respuesta(errores=[str(exc)]), exc
+        self._estado.pop("fallos_rango", None)
+        return respuesta, None
 
     async def _async_pedir(
         self, session: Any, token: str, desde: date, hasta: date, ahora: datetime
@@ -357,24 +408,75 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
         previo = self._estado.get("mes_a_mes")
         return not previo or ahora >= datetime.fromisoformat(previo) + ENTRE_MES_A_MES
 
-    async def _async_mes_a_mes(
-        self, session: Any, token: str, desde: date, hasta: date, ahora: datetime
-    ) -> Respuesta:
-        """El rango llegó vacío: se pide cada mes por separado (son consultas distintas)."""
-        self._estado["mes_a_mes"] = ahora.isoformat()
-        total = Respuesta()
-        for mes in meses(desde, hasta):
-            try:
-                parte = await self._async_pedir(session, token, mes, mes, ahora)
-            except ConsultaRepetida:
+    async def _async_meses_pendientes(
+        self, session: Any, token: str, hoy: date, ahora: datetime, cubiertos: set[str], total: Respuesta
+    ) -> tuple[set[str], CredencialesInvalidas | DatadisNoResponde | None]:
+        """Pide uno a uno los meses que faltan (son consultas distintas), del más reciente al más antiguo, y
+        añade lo que llega a `total`. Devuelve los meses respondidos y el último fallo.
+
+        Un 429 lo corta: el resto, con la consulta del día siguiente. Un mes que falla no impide pedir los
+        demás (puede ser ese mes el que está roto), pero dos seguidos sí: será Datadis. Tras `MAX_REINTENTOS`
+        fallos, ese mes se pide una vez por semana. Se deja de pedir cuando Datadis ya no lo admite.
+        """
+        limite = _mes_menos(hoy, MESES_ATRAS).strftime("%Y-%m")
+        pendientes: dict[str, dict[str, Any]] = {
+            c: v for c, v in (self._estado.get("meses_pendientes") or {}).items() if c >= limite
+        }
+        self._estado["meses_pendientes"] = pendientes
+        hechos: set[str] = set()
+        fallo: CredencialesInvalidas | DatadisNoResponde | None = None
+        seguidos = 0
+        for clave in sorted(pendientes.keys() - cubiertos, reverse=True):
+            previo = pendientes[clave]
+            if (
+                previo.get("veces", 0) >= MAX_REINTENTOS
+                and ahora < datetime.fromisoformat(previo["ultimo"]) + ENTRE_REINTENTOS
+            ):
                 continue
-            except DatadisNoResponde:
-                if total.registros:
-                    break  # se guarda lo que haya llegado; el resto, otro día
-                raise
+            try:
+                parte = await self._async_pedir(session, token, _mes(clave), _mes(clave), ahora)
+            except ConsultaRepetida:
+                continue  # pedido hace menos de 24 h: otro día
+            except CredencialesInvalidas as exc:
+                fallo = exc
+                break
+            except DatadisNoResponde as exc:
+                if "HTTP 400" not in str(exc):
+                    fallo = exc
+                    if "429" in str(exc):
+                        break
+                    pendientes[clave] = {"ultimo": ahora.isoformat(), "veces": previo.get("veces", 0) + 1}
+                    seguidos += 1
+                    if seguidos >= FALLOS_SEGUIDOS:
+                        break
+                    continue
+                parte = Respuesta()  # Datadis no admite ese mes
+            seguidos = 0
+            hechos.add(clave)
             total.registros.extend(parte.registros)
             total.errores.extend(parte.errores)
-        return total
+        if fallo is not None:
+            total.errores.append(str(fallo))
+        return hechos, fallo
+
+    def _quitar_pendientes(self, hechos: set[str]) -> None:
+        if pendientes := self._estado.get("meses_pendientes"):
+            self._estado["meses_pendientes"] = {c: v for c, v in pendientes.items() if c not in hechos}
+
+    def _meses_a_medias(self) -> dict[str, dict[str, Any]]:
+        """Store de la v2.0.0 o anterior: meses que pudo dejar sin pedir un mes a mes cortado.
+
+        No se guardaba cuáles faltaban, pero sí que lo hubo (`mes_a_mes`): son los que no tienen ni un día
+        entre los 13 meses de la primera descarga y la consulta diaria. Alguno pudo pedirse y llegar vacío;
+        volver a pedirlo una vez no cambia nada."""
+        ultimo = self._estado.get("ultimo_dia")
+        if not self._estado.get("mes_a_mes") or not ultimo:
+            return {}
+        hoy = dt_util.now(REFERENCE_TZ).date()
+        diaria = desde_diaria(hoy, ultimo).strftime("%Y-%m")
+        con_datos = {dia[:7] for dia in self._estado["horas_por_dia"]}
+        claves = (m.strftime("%Y-%m") for m in meses(hoy - timedelta(days=DIAS_PRIMERA_VEZ), hoy))
+        return {c: {} for c in claves if c < diaria and c not in con_datos}
 
     async def _async_reintentar(
         self, session: Any, token: str, desde: date, hoy: date, ahora: datetime
@@ -390,9 +492,12 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
             for d in [*(self._estado.get("rechazados") or {}), *(self._estado.get("incompletos") or {})]
         }
         reintentos: dict[str, dict[str, Any]] = self._estado.setdefault("reintentos", {})
+        pendientes = self._estado.get("meses_pendientes") or {}
         for mes in sorted(
             {d.replace(day=1) for d in dias if limite <= d < desde.replace(day=1)}, reverse=True
         ):
+            if mes.strftime("%Y-%m") in pendientes:  # ya se pide aparte
+                continue
             previo = reintentos.get(mes.isoformat()) or {}
             if previo.get("veces", 0) >= MAX_REINTENTOS:
                 continue
@@ -511,6 +616,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
             try:
                 await self._async_paso_historico(h, ahora)
             finally:
+                self._historico_recibidos = 0
                 if h["estado"] == EN_CURSO:  # error inesperado o HA parándose: se retoma más tarde
                     h.update(estado=PENDIENTE, proximo=(ahora + TRAS_FALLO).isoformat())
                 self._store.async_delay_save(lambda: self._estado, 5)
@@ -565,7 +671,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
                 else:
                     h["sin_datos"] = sorted({*h.get("sin_datos", []), clave})
                 # Progreso visible mes a mes (el atributo «historico» baja `meses_pendientes`).
-                h["pendientes"] = [m for m in h["pendientes"] if m != clave]
+                self._historico_recibidos = len(hechos)
                 self.async_set_updated_data(self.resumen())
         except ConsultaRepetida as exc:
             aplazar = exc.cuando
@@ -583,6 +689,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
             h["rechazados"] = dict(sorted(rechazados.items())[-MAX_RECHAZADOS:])
         if h.get("pendientes") is not None:
             h["pendientes"] = [m for m in h["pendientes"] if m not in hechos]
+            self._historico_recibidos = 0
         if fallo:
             h["intentos"] = h.get("intentos", 0) + 1
             h["detalle"] = fallo[:300]
@@ -654,6 +761,15 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
         self._estado["estimadas_por_dia"] = dict(sorted({**previas, **estimadas}.items()))
         self._estado.pop("horas_importadas", None)
         self._estado.pop("horas_estimadas", None)
+        # Un mes pendiente que ya está entero (por el histórico o un CSV) no hace falta pedirlo.
+        dias_del_mes = Counter(dia[:7] for dia in self._estado["horas_por_dia"])
+        self._quitar_pendientes(
+            {
+                c
+                for c in self._estado.get("meses_pendientes") or {}
+                if dias_del_mes[c] == monthrange(int(c[:4]), int(c[5:]))[1]
+            }
+        )
         # Un día rechazado antes que ahora llega bien deja de figurar como rechazado (y como incompleto,
         # si ahora llega entero).
         rechazados = {

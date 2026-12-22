@@ -9,6 +9,10 @@ Se ocultan el token de ESIOS, la IP del Shelly, el código postal, los destinos 
 notificaciones (resumen y comparador), las credenciales y el suministro de Datadis (CUPS), el
 bono social y su categoría (dicen si el hogar es vulnerable y cómo es), y los nombres. Los
 avisos de la distribuidora que llegan de Datadis pasan por `sin_cups`.
+
+HA añade además los avisos de Reparaciones de la integración: de los no persistentes, solo su id. Los que
+llevan el nombre del suministro o importes no son persistentes, y `ISSUE_KEYS_TO_REDACT` los tapa en
+cualquier caso (HA 2027.1 o posterior).
 """
 
 from __future__ import annotations
@@ -165,6 +169,11 @@ OCULTAR = frozenset(
         "title",
         "unique_id",
     }
+)
+# Datos de los avisos de Reparaciones que HA oculta en el diagnóstico (desde HA 2027.1; antes lo ignora):
+# nombres puestos por el usuario, importes, IP del Shelly y nombres de entidades renombradas.
+ISSUE_KEYS_TO_REDACT = frozenset(
+    {"suministro", "nombre", "titulo", "factura", "cnmc", "diferencia", "facturas", "cambios", "ip"}
 )
 # CUPS: ES + 16 dígitos + 2 letras de control, a veces con 2 caracteres más (punto frontera).
 _CUPS = re.compile(r"ES\d{16}[A-Z]{2}(?:\d[A-Z])?", re.IGNORECASE)

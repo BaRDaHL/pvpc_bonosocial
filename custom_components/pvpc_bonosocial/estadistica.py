@@ -256,6 +256,7 @@ async def async_reescribir_periodo(
     nombre: str,
     coste_horas: Mapping[datetime, Decimal],
     metadatos: dict | None = None,
+    solo_si_existe: bool = False,
 ) -> Decimal:
     """Reescribe un periodo ya pasado y desplaza el `sum` de todas las horas posteriores.
 
@@ -263,6 +264,8 @@ async def async_reescribir_periodo(
     Datadis se vuelve a pedir por meses enteros cada día y casi todo llega igual). Si no cambia ninguna,
     no se escribe nada (ni se marca la estadística como cambiada). La estadística queda igual que
     reescribiéndolas todas.
+
+    `solo_si_existe`: no hace nada si la estadística no tiene ninguna hora del periodo.
 
     Devuelve la diferencia aplicada a las horas posteriores.
     """
@@ -281,6 +284,8 @@ async def async_reescribir_periodo(
         statistics_during_period, hass, horas[0], None, {statistic_id}, "hour", None, {"sum", "state"}
     )
     existentes = {datetime.fromtimestamp(f["start"], UTC): f for f in filas.get(statistic_id, [])}
+    if solo_si_existe and not any(t <= ultima for t in existentes):
+        return Decimal(0)
     suma_previa = await async_suma_previa(hass, statistic_id, horas[0])
     # sum que tenían las horas posteriores como base: el de la última hora existente del periodo
     # (o el previo si el periodo no tenía ninguna, p. ej. datos importados de antes)

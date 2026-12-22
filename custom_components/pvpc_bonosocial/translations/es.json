@@ -262,6 +262,7 @@
         "name": "Estado de Datadis",
         "state": {
           "ok": "Con datos",
+          "faltan_meses": "Faltan meses por descargar",
           "sin_datos": "Sin datos",
           "sin_datos_recientes": "Sin datos recientes",
           "esperando": "Esperando la primera consulta",
@@ -399,7 +400,7 @@
     },
     "tarifas_por_revisar": {
       "title": "Valores regulados de {anio} posiblemente desfasados",
-      "description": "Desde el {desde} pueden haber cambiado por norma algunos valores que usa la factura (peajes, cargos, financiación o porcentaje del bono social) y la tabla de la integración (versión {version}) aún no trae los nuevos. Mientras tanto, la factura se calcula con los últimos conocidos. Conceptos: {conceptos}. Actualiza PVPC + Bono Social desde HACS; el aviso desaparece cuando la tabla esté al día."
+      "description": "Desde el {desde} pueden haber cambiado por norma algunos valores que usa la factura (peajes, cargos, financiación o porcentaje del bono social) y la tabla de la integración (versión {version}) aún no trae los nuevos. Mientras tanto, la factura se calcula con los últimos conocidos, salvo los que se indican como provisionales. Conceptos: {conceptos}. Actualiza PVPC + Bono Social desde HACS; el aviso desaparece cuando la tabla esté al día."
     },
     "importar_pvpc_next": {
       "title": "Importar las entidades de PVPC Next",

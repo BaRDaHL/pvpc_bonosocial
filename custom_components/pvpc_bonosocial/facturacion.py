@@ -83,7 +83,9 @@ from .engine import (
 )
 from .engine.arrastre import PeriodoBono, prorrata, saldo_arrastre
 from .engine.calibracion import ALFA_VALIDO, PeriodoCalibracion, ajustar
+from .engine.factura import valores_aplicados
 from .engine.marginal import precio_marginal
+from .engine.tarifas import TarifaAusente
 from .estadistica import (
     async_escribir,
     async_escribir_facturas,
@@ -95,7 +97,7 @@ from .idiomas import fecha, idioma, numero
 from .prices.aiopvpc.const import REFERENCE_TZ
 from .prices.aiopvpc.pvpc_tariff import _price_period_key
 from .prices.festivos import es_festivo_p3
-from .prices.historico import HistoricoPrecios
+from .prices.historico import HistoricoPrecios, horas_del_dia
 from .prices.periodos import peajes_mwh
 from .shelly import DIAS_CONSERVADOS as SHELLY_DIAS_CONSERVADOS
 from .shelly import (
@@ -163,8 +165,20 @@ ISSUE_MEDIDOR_DATADIS_SIN_CALIBRAR = "medidor_no_coincide_datadis_sin_calibrar"
 # calibración). Como mucho `MAX_REVISADAS_POR_HORA` periodos por hora y durante `DIAS_REVISION_FUENTE` días.
 MAX_REVISADAS_POR_HORA = 3
 DIAS_REVISION_FUENTE = 14
+# Al llegar otra tabla de tarifas (con una versión nueva) se rehacen los periodos cerrados, que no son
+# facturas reales, a los que les cambia algún valor; y también, al llegar los precios que faltaban cuando
+# se cerraron. Como mucho, estos en cada actualización:
+MAX_REHECHAS_POR_CICLO = 3
+# Los guardados por la v2.0.0 o anterior no dicen con qué tabla se calcularon. Aquella tabla solo tenía
+# valores definitivos hasta el 31-dic-2026: se rehacen los que tengan algún día posterior.
+PRIMER_DIA_SIN_TABLA = "2027-01-01"
+# Tampoco dicen si les faltaban precios. Se calculan una vez con todos y, si el consumo es el mismo (con este
+# margen) y el total no, es que faltaban.
+MARGEN_MISMO_CONSUMO = Decimal("0.005")
 # Suministro sin fuente de consumo (solo facturas): `problema` y `estado_datos`.
 FUENTE_NINGUNA_PROBLEMA = "sin_fuente"
+# Estados de un periodo cerrado que no es una factura real.
+ESTADOS_CALCULADOS = ("estimada", "calculada")
 # Estimaciones guardadas con sus datos de entrada (periodo en curso, cerrados que se recalculan…).
 MAX_ESTIMACIONES_GUARDADAS = 8
 
@@ -183,6 +197,10 @@ def corte_anterior(fin: date) -> date:
 
 def _inicio_local(dia: date) -> datetime:
     return datetime.combine(dia, time(0), REFERENCE_TZ)
+
+
+def _clave_periodo(c: dict[str, Any]) -> str:
+    return f"{c['inicio']}/{c['fin']}"
 
 
 def _fechas(c: dict[str, Any]) -> tuple[date, date]:
@@ -205,6 +223,13 @@ def _fila_periodo(
         "estado": estado,
         "consumo": int(sum(kwh.values(), Decimal(0)).quantize(Decimal(1))),
     }
+
+
+def _mismo_consumo(antes: dict[str, Any], ahora: dict[str, Any]) -> bool:
+    """Los mismos kWh en cada periodo P1/P2/P3, salvo `MARGEN_MISMO_CONSUMO` del total."""
+    a, b = ({p: Decimal(v) for p, v in c["kwh"].items()} for c in (antes, ahora))
+    margen = sum(a.values(), Decimal(0)) * MARGEN_MISMO_CONSUMO
+    return all(abs(a.get(p, Decimal(0)) - v) <= margen for p, v in b.items())
 
 
 def tipo_fuente_de(datos: dict[str, Any]) -> str:
@@ -456,13 +481,14 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         placeholders: dict[str, str] | None,
         *,
         sufijo: str = "",
-        persistente: bool = False,
         reparable: bool = False,
         traduccion: str | None = None,
     ) -> None:
         """Crea (con `placeholders`) o quita (`None`) un aviso de Reparaciones de este suministro.
 
-        `reparable`: con botón «Reparar» (repairs.py), que recibe la entrada y la subentrada."""
+        `reparable`: con botón «Reparar» (repairs.py), que recibe la entrada y la subentrada.
+        Ninguno es persistente: HA copia los persistentes, con sus textos, en el fichero de diagnóstico, y
+        llevan el nombre del suministro. Se vuelven a crear al arrancar."""
         issue_id = f"{clave}_{self.subentrada.subentry_id}{sufijo}"
         if placeholders is None:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
@@ -475,7 +501,6 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             if reparable
             else None,
             is_fixable=reparable,
-            is_persistent=persistente,
             severity=ir.IssueSeverity.WARNING,
             translation_key=traduccion or clave,
             translation_placeholders={"suministro": self.subentrada.title, **placeholders},
@@ -491,6 +516,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         self._aplicar_fin_ultima_factura()
         self._aplicar_cambio_de_fuente()
         self._revisar_prorratas()
+        self._revisar_tabla()
         self._revisar_comprobaciones_cnmc()
 
     def _revisar_prorratas(self) -> None:
@@ -507,6 +533,51 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
                 cambiadas = True
         if cambiadas:
             self._guardar()
+
+    def _revisar_tabla(self) -> None:
+        """Al arrancar, marca los periodos cerrados cuya factura cambia con la tabla de tarifas de esta
+        versión, para rehacerlos (`_async_rehacer_cerradas`). Las facturas reales no se tocan."""
+        previa = self._estado.get("tabla") or {}
+        huella = self.historico.tarifas.huella
+        for c in self._estado.get("cerradas") or []:
+            if c.get("estado") not in ESTADOS_CALCULADOS:
+                continue
+            aplicados = previa.get("periodos", {}).get(_clave_periodo(c))
+            if aplicados is None:
+                cambia = c["fin"] >= PRIMER_DIA_SIN_TABLA
+                if not cambia:
+                    c["revisar_precios"] = True
+            else:
+                # Con la misma tabla, lo que haya cambiado es el contrato.
+                cambia = huella != previa.get("huella") and aplicados != self._valores_aplicados(c)
+            if cambia:
+                c["revisar_tabla"] = True
+        self._estado.pop("tabla", None)
+        self._anotar_tabla()
+
+    def _anotar_tabla(self) -> None:
+        """Recuerda con qué valores de la tabla se ha calculado cada periodo cerrado.
+
+        Uno marcado para rehacer sigue marcado hasta que se rehace, así que aquí van siempre los de ahora."""
+        anotados = (self._estado.get("tabla") or {}).get("periodos", {})
+        periodos = {}
+        for c in self._estado.get("cerradas") or []:
+            if c.get("estado") in ESTADOS_CALCULADOS:
+                clave = _clave_periodo(c)
+                periodos[clave] = anotados.get(clave) or self._valores_aplicados(c)
+        tabla = {"huella": self.historico.tarifas.huella, "periodos": periodos}
+        if tabla != self._estado.get("tabla"):
+            self._estado["tabla"] = tabla
+            self._guardar()
+
+    def _valores_aplicados(self, c: dict[str, Any]) -> str:
+        inicio, fin = _fechas(c)
+        emision = fin + timedelta(days=self._dias_emision())
+        inicial, cambios = contratos_del_periodo(self.datos, inicio, fin)
+        try:
+            return valores_aplicados(inicio, fin, emision, inicial, cambios, self.historico.tarifas)
+        except TarifaAusente:  # la tabla no llega tan atrás: el periodo tampoco se puede rehacer
+            return ""
 
     def _firma_fuente(self) -> list[Any]:
         """Qué fuente se usa. El medidor va por su UUID del registro: renombrarlo no es cambiar de fuente."""
@@ -818,8 +889,8 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
     def _sincronizar_avisos_cnmc(self) -> None:
         """Un aviso por cada factura guardada que no cuadra, y ninguno más.
 
-        Los avisos son persistentes: el de una factura que ya no está (sustituida por una rectificativa
-        o más antigua que las `MAX_CERRADAS` que se guardan) no lo volvería a revisar nada."""
+        Al arrancar los vuelve a crear (HA solo recuerda si se ignoraron) y quita el de una factura que ya no
+        está (sustituida por una rectificativa o más antigua que las `MAX_CERRADAS` que se guardan)."""
         prefijo = f"{ISSUE_CNMC}_{self.subentrada.subentry_id}_"
         no_cuadran = [c for c in self.cerradas if (c.get("cnmc") or {}).get("estado") == "no_cuadra"]
         vigentes = {f"{prefijo}{c['fin']}" for c in no_cuadran}
@@ -844,7 +915,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         return {t: v * factor.get(periodo[t], Decimal(1)) for t, v in horas.items()}
 
     def _avisar_cnmc(self, c: dict[str, Any]) -> None:
-        """Aviso persistente (uno por factura, se puede ignorar) si la factura no cuadra con la CNMC."""
+        """Aviso (uno por factura, se puede ignorar) si la factura no cuadra con la CNMC."""
         cnmc = c.get("cnmc") or {}
         if cnmc.get("estado") != "no_cuadra":
             self._aviso(ISSUE_CNMC, None, sufijo=f"_{c['fin']}")
@@ -861,7 +932,6 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
                 "diferencia": numero(abs(cnmc["diferencia"]), ".2f", lengua),
             },
             sufijo=f"_{c['fin']}",
-            persistente=True,
         )
 
     @property
@@ -914,11 +984,13 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             inicio = corte
         await self._async_recalcular_incompletas(ahora)
         await self._async_revisar_por_fuente(ahora)
+        await self._async_rehacer_cerradas(ahora)
         corte = self._corte(inicio)
         datos = await self._async_estimar(inicio, corte, ahora, cerrar=False)
         datos.anterior = self._anterior_de(inicio)
         await self._async_escribir_coste(datos)
         await self._async_calcular_anteriores(ahora)
+        self._anotar_tabla()
         self._avisar_huecos()
         self._avisar_calibracion()
         self._avisar_fuente_sin_datos(datos.lectura, ahora)
@@ -1077,7 +1149,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             if datos.horas_sin_precio > horas // 50:
                 return  # el histórico de precios aún se está llenando
             calculadas = self._estado.get("cerradas", [])
-            calculadas.append(_fila_periodo(inicio, fin, datos.estimacion, "calculada"))
+            calculadas.append(self._fila_calculada(inicio, fin, datos))
             calculadas.sort(key=lambda c: c["fin"])
             self._estado["cerradas"] = calculadas
             self._guardar()
@@ -1175,10 +1247,18 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
                 datos.horas_pendientes,
             )
 
+    @staticmethod
+    def _fila_calculada(inicio: date, fin: date, datos: DatosFacturacion) -> dict[str, Any]:
+        fila = _fila_periodo(inicio, fin, datos.estimacion, "calculada")
+        if datos.horas_sin_precio:
+            fila["horas_sin_precio"] = datos.horas_sin_precio
+        return fila
+
     def _fila_estimada(self, inicio: date, corte: date, datos: DatosFacturacion) -> dict[str, Any] | None:
         """Periodo cerrado con la estimación. Si faltan horas de consumo (cuentan como 0 kWh),
         queda marcado «incompleta» (según `_incompleta`) y se recalcula cuando lleguen
-        (`_async_recalcular_incompletas`)."""
+        (`_async_recalcular_incompletas`). Si faltan precios (se ha usado el medio), se apuntan las horas
+        y se rehace al llegar (`_async_rehacer_cerradas`)."""
         est = datos.estimacion
         if est is None:
             return None
@@ -1194,6 +1274,8 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         }
         if self._incompleta(datos.horas_sin_consumo):
             fila["incompleta"] = True
+        if datos.horas_sin_precio:
+            fila["horas_sin_precio"] = datos.horas_sin_precio
         if datos.horas_pendientes:  # para saber si es solo el retraso normal de la fuente (_retraso_normal)
             fila["horas_pendientes"] = datos.horas_pendientes
             if datos.datos_hasta is not None:
@@ -1226,7 +1308,10 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         fuente (Datadis tarda días): no es un hueco, no se avisa."""
         if c.get("horas_sin_consumo", 0) > c.get("horas_pendientes", 0) or not c.get("datos_hasta"):
             return False
-        return ahora - datetime.fromisoformat(c["datos_hasta"]) <= self.retraso_normal
+        # Con «ambos», si el medidor se para, lo que falta lo publicará Datadis.
+        con_datadis = self.tipo_fuente == FUENTE_AMBOS and self.datos.get(CONF_FUENTE_OFICIAL)
+        limite = RETRASO_NORMAL_EXTERNA if con_datadis else self.retraso_normal
+        return ahora - datetime.fromisoformat(c["datos_hasta"]) <= limite
 
     def _incompletas(self, hoy: date) -> list[dict[str, Any]]:
         """Periodos estimados cerrados que aún se recalculan: los que tienen horas sin consumo, los que
@@ -1325,7 +1410,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             if datos.estimacion is None or not horas or datos.horas_sin_consumo > horas // 20:
                 continue  # la fuente nueva aún no cubre este periodo: otra hora
             if calculada:
-                fila = _fila_periodo(inicio, fin, datos.estimacion, "calculada")
+                fila = self._fila_calculada(inicio, fin, datos)
             else:
                 fila = self._fila_estimada(inicio, fin, datos)
                 if fila is None:
@@ -1341,6 +1426,87 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             self._estado.pop("revision_fuente_desde", None)
         self._guardar()
 
+    async def _async_rehacer_cerradas(self, ahora: datetime) -> None:
+        """Rehace los periodos cerrados estimados o calculados que cambian con la tabla de tarifas nueva
+        (`_revisar_tabla`) y los que se cerraron sin tener todos los precios (en una instalación nueva el
+        histórico se llena por tandas), con su estadística de coste. Del más antiguo al más reciente, por
+        el arrastre del bono.
+
+        Un periodo solo se sustituye si se calcula con tantos datos como entonces: si ahora faltan
+        consumos o precios que sí había, se queda como estaba y se vuelve a mirar al día siguiente."""
+        hoy = ahora.date()
+        rehechas = 0
+        for c in self.cerradas:
+            # Los marcados por un cambio de fuente ya se rehacen en `_async_revisar_por_fuente`.
+            if c.get("estado") not in ESTADOS_CALCULADOS or c.get("revisar_fuente"):
+                continue
+            marca = next((m for m in ("revisar_tabla", "revisar_precios") if m in c), None)
+            faltaban = c.get("horas_sin_precio", 0)
+            if marca is None and not faltaban:
+                continue
+            inicio, fin = _fechas(c)
+            faltan = self._horas_sin_precio(inicio, fin)
+            if faltan > faltaban:
+                if inicio < hoy - timedelta(days=DIAS_PRECIOS):
+                    c.pop(marca, None)  # esos precios ya no se guardan: no van a llegar
+                    self._guardar()
+                continue
+            if faltan == faltaban and (marca is None or c[marca] == hoy.isoformat()):
+                continue
+            if rehechas >= MAX_REHECHAS_POR_CICLO:
+                break
+            rehechas += 1
+            if marca:
+                c[marca] = hoy.isoformat()
+                self._guardar()
+            calculada = c["estado"] == "calculada"
+            try:
+                datos = await self._async_estimar(
+                    inicio, fin, ahora, cerrar=True, arrastre=0 if calculada else None
+                )
+            except Exception:
+                continue  # ya registrado en _async_estimar
+            if datos.estimacion is None or self._con_menos_consumo(c, datos):
+                continue
+            if calculada:
+                fila = self._fila_calculada(inicio, fin, datos)
+            else:
+                fila = self._fila_estimada(inicio, fin, datos)
+                fila["emision"] = c.get("emision", fila["emision"])
+            if marca == "revisar_precios" and not _mismo_consumo(c, fila):
+                # Otra calibración u otro consumo: no se puede saber si le faltaban precios. Se deja.
+                c.pop(marca)
+                continue
+            self._estado["cerradas"] = [fila if x is c else x for x in self._estado["cerradas"]]
+            self._guardar()
+            _LOGGER.info(
+                "%s: periodo %s – %s rehecho: tabla de tarifas %s, %d horas sin precio, %s € (antes, %s €)",
+                self.subentrada.title,
+                inicio,
+                fin,
+                self.historico.tarifas.version,
+                datos.horas_sin_precio,
+                fila["total"],
+                c["total"],
+            )
+            # Los calculados hacia atrás no escriben su coste, salvo que se hayan rehecho con otra fuente.
+            await self._async_reescribir_coste_cerrado(datos, solo_si_existe=calculada)
+            self._escrito = None
+
+    def _horas_sin_precio(self, inicio: date, fin: date) -> int:
+        """Horas del periodo cuyo precio no está en el histórico."""
+        dias = (inicio + timedelta(days=n) for n in range(1, (fin - inicio).days + 1))
+        return sum(horas_del_dia(d) for d in dias if self.historico.dia(d) is None)
+
+    @staticmethod
+    def _con_menos_consumo(c: dict[str, Any], datos: DatosFacturacion) -> bool:
+        """Al periodo le faltan ahora horas de consumo que tenía cuando se calculó."""
+        if "horas_sin_consumo" in c:
+            return datos.horas_sin_consumo > c["horas_sin_consumo"]
+        # Las filas «calculada» no guardan las horas que faltaban: se comparan los kWh.
+        medido = sum(datos.estimacion.kwh_medidos.values(), Decimal(0)) if datos.estimacion else Decimal(0)
+        return bool(datos.horas_sin_consumo) and round(medido) < c["consumo"]
+
     async def _async_revisar_conciliada(self, c: dict[str, Any], inicio: date, fin: date) -> None:
         """Lo que midió la fuente nueva en el periodo de una factura real (para calibrar el medidor)."""
         desde = _inicio_local(inicio + timedelta(days=1)).astimezone(UTC)
@@ -1353,12 +1519,18 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         if len(consumo) >= horas - horas // 20:
             c.pop("revisar_fuente", None)
 
-    async def _async_reescribir_coste_cerrado(self, datos: DatosFacturacion) -> None:
+    async def _async_reescribir_coste_cerrado(
+        self, datos: DatosFacturacion, *, solo_si_existe: bool = False
+    ) -> None:
         if not datos.coste_horas:
             return
         try:
             await async_reescribir_periodo(
-                self.hass, self.estadistica_id, self.subentrada.title, datos.coste_horas
+                self.hass,
+                self.estadistica_id,
+                self.subentrada.title,
+                datos.coste_horas,
+                solo_si_existe=solo_si_existe,
             )
         except Exception:
             _LOGGER.exception("%s: no se pudo reescribir la estadística de coste", self.subentrada.title)
@@ -1754,10 +1926,18 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         consumo = lectura.kwh
         # Horas posteriores a la última con dato: pendientes de publicar mientras el retraso sea el normal.
         ultima = max(consumo) if consumo else None
-        retraso_normal = self.retraso_normal
+        # Con «ambos» y el medidor caído, las publicará Datadis: vale su retraso.
+        oficial = lectura.oficial_hasta
         pendientes_desde = (
             ultima
-            if ultima is not None and hora_actual - (ultima + timedelta(hours=1)) <= retraso_normal
+            if ultima is not None
+            and (
+                hora_actual - (ultima + timedelta(hours=1)) <= self.retraso_normal
+                or (
+                    oficial is not None
+                    and hora_actual - (oficial + timedelta(hours=1)) <= RETRASO_NORMAL_EXTERNA
+                )
+            )
             else None
         )
 
@@ -1777,6 +1957,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         historial: list[HoraMedida] = self._historial_de_factura(margen) if sin_fuente else []
         futuras: list[HoraFutura] = []
         pendientes: list[HoraFutura] = []
+        sin_publicar: list[HoraFutura] = []  # tras el último dato, con más retraso del normal
         ceros_pendientes: list[HoraMedida] = []  # las pendientes a 0 kWh, para repartir el coste medido
         dias_huecos: set[date] = set()
         sin_precio = sin_consumo = n_pendientes = n_medidor = 0
@@ -1802,14 +1983,20 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
                 if kwh is None and t >= primer:
                     sin_consumo += 1
                     dias_huecos.add(local.date())
+                    if not cerrar and ultima is not None and t > ultima:
+                        sin_publicar.append(HoraFutura(local, periodo, _valle(local.date()), pcb, teu))
                 if t >= primer and t in lectura.horas_medidor:
                     n_medidor += 1
                 if pcb is None:
                     teu = self._teu_tabla(local, periodo)
                     pcb = teu + margen
-                hora = HoraMedida(local, kwh or Decimal(0), periodo, pcb, teu)
+                # Tras un corte, la primera hora de un medidor trae el consumo de todas las que faltan.
+                representativa = kwh is not None and (t == desde or t - timedelta(hours=1) in consumo)
+                hora = HoraMedida(local, kwh or Decimal(0), periodo, pcb, teu, representativa)
                 (medidas if t >= primer else historial).append(hora)
             else:
+                if cerrar and pcb is None:  # sin fuente, un periodo ya cerrado también va por aquí
+                    sin_precio += 1
                 futuras.append(HoraFutura(local, periodo, _valle(local.date()), pcb, teu))
             t += timedelta(hours=1)
 
@@ -1835,6 +2022,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
                 medidas=medidas,
                 futuras=futuras,
                 pendientes=pendientes,
+                sin_publicar=sin_publicar,
                 valle_todo_el_dia=dias_valle,
                 historial=historial,
                 tarifas=self.historico.tarifas,

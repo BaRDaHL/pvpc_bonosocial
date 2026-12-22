@@ -22,7 +22,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.helpers.typing import UNDEFINED
 
 from .const import (
     ATTR_BETTER_PRICE_TARGET,
@@ -141,10 +140,10 @@ async def async_importar(hass: HomeAssistant, entry: ConfigEntry, origen_id: str
             entidad.entity_id,
             DOMAIN,
             new_config_entry_id=entry.entry_id,
+            new_device_id=dispositivo.id,
             # HA busca conflictos de unique_id en la plataforma antigua: si no cambia,
             # pasarlo choca con la propia entidad.
-            new_unique_id=nuevo if nuevo != entidad.unique_id else UNDEFINED,
-            new_device_id=dispositivo.id,
+            **({"new_unique_id": nuevo} if nuevo != entidad.unique_id else {}),
         )
         if entidad.disabled_by is er.RegistryEntryDisabler.CONFIG_ENTRY:
             # La desactivó HA al desactivar PVPC Next, no el usuario.

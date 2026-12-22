@@ -1,6 +1,6 @@
 {
   "esquema": 1,
-  "version": "2026-11-01",
+  "version": "2026-12-22",
   "nota": "Valores regulados con vigencia. 'desde' y 'hasta' inclusive (AAAA-MM-DD); 'hasta' null = vigente. 'condicion' restringe un valor a ciertos suministros; si ninguno condicionado aplica, vale el general. 'provisional': pendiente de confirmar. 'revisar_desde': desde esa fecha el valor puede estar desfasado (peajes, cargos, financiación y % del bono cambian por norma cada año); el motor lo sigue usando y la integración avisa en Reparaciones.",
   "conceptos": {
     "peaje_potencia_p1": {
@@ -70,8 +70,8 @@
         {"desde": "2024-01-01", "hasta": "2024-06-30", "valor": "0.65", "fuente": "RDL 8/2023", "provisional": true},
         {"desde": "2024-07-01", "hasta": "2024-12-31", "valor": "0.575", "fuente": "factura dic-2024"},
         {"desde": "2025-01-01", "hasta": "2025-06-30", "valor": "0.50", "fuente": "facturas ene-jun 2025"},
-        {"desde": "2025-07-01", "hasta": "2026-12-31", "valor": "0.425", "fuente": "facturas desde jul-2025; RDL 7/2026 art. 1 (BOE-A-2026-6544)"},
-        {"desde": "2027-01-01", "hasta": null, "valor": "0.35", "fuente": "RD 897/2017 art. 6.3 (BOE-A-2017-11505), sin prórroga", "provisional": true, "revisar_desde": "2027-01-01"}
+        {"desde": "2025-07-01", "hasta": "2027-01-31", "valor": "0.425", "fuente": "facturas desde jul-2025; RDL 7/2026 art. 1 (BOE-A-2026-6544), prorrogado por RDL 49/2026 art. 17 (BOE-A-2026-26787)"},
+        {"desde": "2027-02-01", "hasta": null, "valor": "0.35", "fuente": "RD 897/2017 art. 6.3 (BOE-A-2017-11505), sin otra prórroga", "provisional": true, "revisar_desde": "2027-02-01"}
       ]
     },
     "descuento_bono_severo": {
@@ -80,8 +80,8 @@
         {"desde": "2024-01-01", "hasta": "2024-06-30", "valor": "0.80", "fuente": "RDL 8/2023", "provisional": true},
         {"desde": "2024-07-01", "hasta": "2024-12-31", "valor": "0.725", "fuente": "RDL 8/2023", "provisional": true},
         {"desde": "2025-01-01", "hasta": "2025-06-30", "valor": "0.65", "fuente": "RDL 8/2023", "provisional": true},
-        {"desde": "2025-07-01", "hasta": "2026-12-31", "valor": "0.575", "fuente": "RDL 7/2026 art. 1 (BOE-A-2026-6544)"},
-        {"desde": "2027-01-01", "hasta": null, "valor": "0.50", "fuente": "RD 897/2017 art. 6.3, sin prórroga", "provisional": true, "revisar_desde": "2027-01-01"}
+        {"desde": "2025-07-01", "hasta": "2027-01-31", "valor": "0.575", "fuente": "RDL 7/2026 art. 1 (BOE-A-2026-6544), prorrogado por RDL 49/2026 art. 17 (BOE-A-2026-26787)"},
+        {"desde": "2027-02-01", "hasta": null, "valor": "0.50", "fuente": "RD 897/2017 art. 6.3, sin otra prórroga", "provisional": true, "revisar_desde": "2027-02-01"}
       ]
     },
     "iee_tipo": {

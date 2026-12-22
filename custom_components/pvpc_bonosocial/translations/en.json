@@ -262,6 +262,7 @@
         "name": "Datadis status",
         "state": {
           "ok": "With data",
+          "faltan_meses": "Months still to download",
           "sin_datos": "No data",
           "sin_datos_recientes": "No recent data",
           "esperando": "Waiting for the first query",
@@ -399,7 +400,7 @@
     },
     "tarifas_por_revisar": {
       "title": "Regulated values of {anio} possibly outdated",
-      "description": "Since {desde}, some values used by the bill (access tolls, charges, social bonus financing or discount) may have changed by regulation, and the integration table (version {version}) does not include the new ones yet. Meanwhile, the bill is calculated with the last known values. Concepts: {conceptos}. Update PVPC + Bono Social from HACS; this notice disappears once the table is up to date."
+      "description": "Since {desde}, some values used by the bill (access tolls, charges, social bonus financing or discount) may have changed by regulation, and the integration table (version {version}) does not include the new ones yet. Meanwhile, the bill is calculated with the last known values, except those shown as provisional. Concepts: {conceptos}. Update PVPC + Bono Social from HACS; this notice disappears once the table is up to date."
     },
     "importar_pvpc_next": {
       "title": "Import the PVPC Next entities",

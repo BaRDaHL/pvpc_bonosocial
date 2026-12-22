@@ -262,6 +262,7 @@
         "name": "Estat de Datadis",
         "state": {
           "ok": "Amb dades",
+          "faltan_meses": "Falten mesos per descarregar",
           "sin_datos": "Sense dades",
           "sin_datos_recientes": "Sense dades recents",
           "esperando": "Esperant la primera consulta",
@@ -399,7 +400,7 @@
     },
     "tarifas_por_revisar": {
       "title": "Valors regulats de {anio} possiblement desfasats",
-      "description": "Des del {desde} poden haver canviat per norma alguns valors que fa servir la factura (peatges, càrrecs, finançament o percentatge del bo social) i la taula de la integració (versió {version}) encara no porta els nous. Mentrestant, la factura es calcula amb els últims coneguts. Conceptes: {conceptos}. Actualitza PVPC + Bono Social des de HACS; l'avís desapareix quan la taula estigui al dia."
+      "description": "Des del {desde} poden haver canviat per norma alguns valors que fa servir la factura (peatges, càrrecs, finançament o percentatge del bo social) i la taula de la integració (versió {version}) encara no porta els nous. Mentrestant, la factura es calcula amb els últims coneguts, tret dels que s'indiquen com a provisionals. Conceptes: {conceptos}. Actualitza PVPC + Bono Social des de HACS; l'avís desapareix quan la taula estigui al dia."
     },
     "importar_pvpc_next": {
       "title": "Importar les entitats de PVPC Next",

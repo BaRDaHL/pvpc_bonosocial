@@ -139,6 +139,38 @@ def tramos_de_periodo(
     return partir(inicio, fin, cambios)
 
 
+def valores_aplicados(
+    inicio: date,
+    fin: date,
+    emision: date,
+    suministro: Suministro,
+    cambios_suministro: Mapping[date, Suministro],
+    tarifas: Tarifas,
+) -> str:
+    """Lo que la tabla de tarifas aporta a la factura de un periodo: tramos, precios, descuento, límite
+    e impuestos. Con otra tabla solo cambia si cambiaría la factura de ese periodo.
+
+    Se saca de una factura con un consumo fijo, así vale para cualquier concepto que use el motor."""
+    consumo = [
+        ConsumoTramo(t, dict.fromkeys(PERIODOS, Decimal(1000)))
+        for t in tramos_de_periodo(inicio, fin, tarifas, cambios_suministro)
+    ]
+    f = calcular_factura(
+        inicio=inicio,
+        fin=fin,
+        emision=emision,
+        suministro=suministro,
+        consumo=consumo,
+        coste_energia=Decimal(100),
+        tarifas=tarifas,
+        cambios_suministro=cambios_suministro,
+    )
+    valores: list[object] = [t.dias for t in f.tramos] + list(f.limite_kwh)
+    precios = [lp.precio for lp in f.lineas_potencia] + [le.precio for le in f.lineas_energia]
+    precios += [f.margen, f.financiacion_bono, f.porcentaje_bono, f.iee_tipo, f.iva_tipo, f.total]
+    return " ".join(str(v) for v in [*valores, *(p.normalize() for p in precios)])
+
+
 def contrato_del_tramo(tramo: Tramo, inicial: Suministro, cambios: Mapping[date, Suministro]) -> Suministro:
     """Contrato vigente el primer día del tramo."""
     vigente = inicial

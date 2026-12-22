@@ -262,6 +262,7 @@
         "name": "Datadisen egoera",
         "state": {
           "ok": "Datuekin",
+          "faltan_meses": "Hilabete batzuk deskargatzeke",
           "sin_datos": "Daturik ez",
           "sin_datos_recientes": "Azken daturik ez",
           "esperando": "Lehen kontsultaren zain",
@@ -399,7 +400,7 @@
     },
     "tarifas_por_revisar": {
       "title": "Baliteke {anio} urteko balio arautuak zaharkituta egotea",
-      "description": "{desde} datatik aurrera, baliteke fakturak erabiltzen dituen balio batzuk (bidesariak, kargak, finantzaketa edo gizarte-bonuaren ehunekoa) arauz aldatu izana, eta integrazioaren taulak (bertsioa: {version}) oraindik ez ditu berriak. Bitartean, faktura ezagutzen diren azken balioekin kalkulatzen da. Kontzeptuak: {conceptos}. Eguneratu PVPC + Bono Social HACS bidez; abisua desagertu egingo da taula eguneratuta dagoenean."
+      "description": "{desde} datatik aurrera, baliteke fakturak erabiltzen dituen balio batzuk (bidesariak, kargak, finantzaketa edo gizarte-bonuaren ehunekoa) arauz aldatu izana, eta integrazioaren taulak (bertsioa: {version}) oraindik ez ditu berriak. Bitartean, faktura ezagutzen diren azken balioekin kalkulatzen da, behin-behinekotzat adierazitakoekin izan ezik. Kontzeptuak: {conceptos}. Eguneratu PVPC + Bono Social HACS bidez; abisua desagertu egingo da taula eguneratuta dagoenean."
     },
     "importar_pvpc_next": {
       "title": "Inportatu PVPC Next-en entitateak",

@@ -64,9 +64,9 @@ Conoce **tu factura de la luz antes de que llegue**: precios horarios del PVPC *
 
 ### Instalación
 
-Está en la tienda oficial de **HACS**: no hace falta añadir ningún repositorio personalizado.
+Está en el **Marketplace** de Home Assistant (antes HACS): no hace falta añadir ningún repositorio personalizado.
 
-1. [![Abrir en HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BaRDaHL&repository=pvpc_bonosocial&category=integration) (o busca **PVPC + Bono Social** en HACS).
+1. [![Abrir en el Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BaRDaHL&repository=pvpc_bonosocial&category=integration) (o busca **PVPC + Bono Social** en el Marketplace).
 2. **Descárgala** y reinicia Home Assistant.
 3. [![Añadir integración](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=pvpc_bonosocial) (o **Ajustes → Dispositivos y servicios → Añadir integración → PVPC + Bono Social**).
 4. **Añadir suministro** con tu contrato para tener la factura, y pon la tarjeta **PVPC + Bono Social** en un panel.
@@ -148,9 +148,9 @@ Know **your electricity bill before it arrives**: PVPC hourly prices *plus* the 
 
 ### Install
 
-It is in the **HACS** default store: no custom repository needed.
+It is in the Home Assistant **Marketplace** (formerly HACS): no custom repository needed.
 
-1. [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BaRDaHL&repository=pvpc_bonosocial&category=integration) (or search **PVPC + Bono Social** in HACS).
+1. [![Open in the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=BaRDaHL&repository=pvpc_bonosocial&category=integration) (or search **PVPC + Bono Social** in the Marketplace).
 2. **Download** it and restart Home Assistant.
 3. [![Add integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=pvpc_bonosocial) (or **Settings → Devices & services → Add integration → PVPC + Bono Social**).
 4. **Add supply** for your contract to get the bill, then add the **PVPC + Bono Social** card to a dashboard.

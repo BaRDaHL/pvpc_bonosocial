@@ -183,10 +183,16 @@ ESTADOS_CALCULADOS = ("estimada", "calculada")
 MAX_ESTIMACIONES_GUARDADAS = 8
 
 
-def corte_siguiente(inicio: date) -> date:
-    """Corte previsto: el mismo día del mes siguiente (o el último día de ese mes)."""
+def corte_siguiente(inicio: date, anterior: date | None = None) -> date:
+    """Corte previsto: el mismo día del mes siguiente (o el último día de ese mes).
+
+    `anterior`: el corte previo a `inicio`. Si `inicio` es fin de mes y el previo cayó en un día mayor
+    (31-ene → 28-feb), el siguiente vuelve a ese día (31-mar)."""
+    dia = inicio.day
+    if anterior is not None and dia == calendar.monthrange(inicio.year, inicio.month)[1]:
+        dia = max(dia, anterior.day)
     anio, mes = (inicio.year + 1, 1) if inicio.month == 12 else (inicio.year, inicio.month + 1)
-    return date(anio, mes, min(inicio.day, calendar.monthrange(anio, mes)[1]))
+    return date(anio, mes, min(dia, calendar.monthrange(anio, mes)[1]))
 
 
 def corte_anterior(fin: date) -> date:
@@ -1171,7 +1177,8 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         manual = self._estado.get("corte_manual")
         if manual and date.fromisoformat(manual) > inicio:
             return date.fromisoformat(manual)
-        return corte_siguiente(inicio)
+        previo = self._anterior_de(inicio)
+        return corte_siguiente(inicio, date.fromisoformat(previo["inicio"]) if previo else None)
 
     async def async_fijar_corte(self, corte: date) -> None:
         """Fin del periodo en curso fijado por el usuario (fecha de lectura real de la COR)."""
@@ -2068,7 +2075,16 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             )
         datos.estado_consumo = self._estado_consumo(datos, hora_actual)
         datos.coste_horas = repartir_coste(est, sorted([*medidas, *ceros_pendientes], key=lambda m: m.inicio))
-        datos.precio_real = precios_reales(est, [*pendientes, *futuras], medidas)
+        # El último día del periodo, las horas de mañana ya son del siguiente: con las cifras de este.
+        siguientes: list[HoraFutura] = []
+        if not cerrar:
+            t, fin_manana = hasta_periodo, _inicio_local(ahora.date() + timedelta(days=2)).astimezone(UTC)
+            while t < fin_manana:
+                local = t.astimezone(REFERENCE_TZ)
+                periodo, pcb, teu = self._precio(t, local, margen)
+                siguientes.append(HoraFutura(local, periodo, _valle(local.date()), pcb, teu))
+                t += timedelta(hours=1)
+        datos.precio_real = precios_reales(est, [*pendientes, *futuras, *siguientes], medidas)
         return datos
 
     def _estado_consumo(self, datos: DatosFacturacion, hora_actual: datetime) -> str:

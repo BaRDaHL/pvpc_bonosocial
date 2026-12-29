@@ -58,7 +58,7 @@
       },
       "importar_pvpc_next": {
         "title": "Importar de PVPC Next",
-        "description": "Es mouran {total} entitats de «{titulo}» a aquesta integració amb el seu historial i les seves estadístiques: {entidades}.\n\nPassaran a dir-se **sensor.pvpc_bs_*** (per exemple, sensor.esios_pvpc → sensor.pvpc_bs_precio). El tauler d'Energia s'actualitza sol; els teus scripts, automatitzacions i taulers els hauràs de canviar a mà: en acabar veuràs la llista completa a Reparacions.\n\nOpcions que s'importen: tarifa {tarifa}, potències, objectiu de millor preu, freqüències, API privada i mode de preu (token: {token}).\n\nL'entrada de PVPC Next quedarà desactivada; després la podràs eliminar i desinstal·lar PVPC Next i la seva targeta des de HACS.\n\n**Abans, fes una còpia de seguretat de Home Assistant.**",
+        "description": "Es mouran {total} entitats de «{titulo}» a aquesta integració amb el seu historial i les seves estadístiques: {entidades}.\n\nPassaran a dir-se **sensor.pvpc_bs_*** (per exemple, sensor.esios_pvpc → sensor.pvpc_bs_precio). El tauler d'Energia s'actualitza sol; els teus scripts, automatitzacions i taulers els hauràs de canviar a mà: en acabar veuràs la llista completa a Reparacions.\n\nOpcions que s'importen: tarifa {tarifa}, potències, objectiu de millor preu, freqüències, API privada i mode de preu (token: {token}).\n\nL'entrada de PVPC Next quedarà desactivada; després la podràs eliminar i desinstal·lar PVPC Next i la seva targeta des de Marketplace (abans HACS).\n\n**Abans, fes una còpia de seguretat de Home Assistant.**",
         "data": {
           "copia_seguridad": "He fet una còpia de seguretat de Home Assistant"
         }
@@ -396,11 +396,11 @@
     },
     "tabla_peajes_desfasada": {
       "title": "Taula de peatges desfasada: actualitza la integració",
-      "description": "En {total} hores amb preu publicat, el peatge + càrrec d'energia que ha aplicat ESIOS no coincideix amb cap dels de la taula de la integració (versió {version}): els peatges o els càrrecs han canviat. Mentrestant, la factura es calcula amb els valors antics i el període d'aquestes hores surt del calendari. Actualitza PVPC + Bono Social des de HACS; si ja tens l'última versió, obre una incidència (issue). Últimes hores: {horas}."
+      "description": "En {total} hores amb preu publicat, el peatge + càrrec d'energia que ha aplicat ESIOS no coincideix amb cap dels de la taula de la integració (versió {version}): els peatges o els càrrecs han canviat. Mentrestant, la factura es calcula amb els valors antics i el període d'aquestes hores surt del calendari. Actualitza PVPC + Bono Social des de Marketplace (abans HACS); si ja tens l'última versió, obre una incidència (issue). Últimes hores: {horas}."
     },
     "tarifas_por_revisar": {
       "title": "Valors regulats de {anio} possiblement desfasats",
-      "description": "Des del {desde} poden haver canviat per norma alguns valors que fa servir la factura (peatges, càrrecs, finançament o percentatge del bo social) i la taula de la integració (versió {version}) encara no porta els nous. Mentrestant, la factura es calcula amb els últims coneguts, tret dels que s'indiquen com a provisionals. Conceptes: {conceptos}. Actualitza PVPC + Bono Social des de HACS; l'avís desapareix quan la taula estigui al dia."
+      "description": "Des del {desde} poden haver canviat per norma alguns valors que fa servir la factura (peatges, càrrecs, finançament o percentatge del bo social) i la taula de la integració (versió {version}) encara no porta els nous. Mentrestant, la factura es calcula amb els últims coneguts, tret dels que s'indiquen com a provisionals. Conceptes: {conceptos}. Actualitza PVPC + Bono Social des de Marketplace (abans HACS); l'avís desapareix quan la taula estigui al dia."
     },
     "importar_pvpc_next": {
       "title": "Importar les entitats de PVPC Next",
@@ -408,7 +408,7 @@
         "step": {
           "confirmar": {
             "title": "Importar de PVPC Next",
-            "description": "Es mouran {total} entitats de «{titulo}» a aquesta integració amb el seu historial i les seves estadístiques: {entidades}.\n\nPassaran a dir-se **sensor.pvpc_bs_*** (per exemple, sensor.esios_pvpc → sensor.pvpc_bs_precio). El tauler d'Energia s'actualitza sol; els teus scripts, automatitzacions i taulers els hauràs de canviar a mà: en acabar veuràs la llista completa a Reparacions.\n\nOpcions que s'importen: tarifa {tarifa}, potències, objectiu de millor preu, freqüències, API privada i mode de preu (token: {token}).\n\nL'entrada de PVPC Next quedarà desactivada; després la podràs eliminar i desinstal·lar PVPC Next i la seva targeta des de HACS.\n\n**Abans, fes una còpia de seguretat de Home Assistant.**",
+            "description": "Es mouran {total} entitats de «{titulo}» a aquesta integració amb el seu historial i les seves estadístiques: {entidades}.\n\nPassaran a dir-se **sensor.pvpc_bs_*** (per exemple, sensor.esios_pvpc → sensor.pvpc_bs_precio). El tauler d'Energia s'actualitza sol; els teus scripts, automatitzacions i taulers els hauràs de canviar a mà: en acabar veuràs la llista completa a Reparacions.\n\nOpcions que s'importen: tarifa {tarifa}, potències, objectiu de millor preu, freqüències, API privada i mode de preu (token: {token}).\n\nL'entrada de PVPC Next quedarà desactivada; després la podràs eliminar i desinstal·lar PVPC Next i la seva targeta des de Marketplace (abans HACS).\n\n**Abans, fes una còpia de seguretat de Home Assistant.**",
             "data": {
               "copia_seguridad": "He fet una còpia de seguretat de Home Assistant"
             }
@@ -424,7 +424,7 @@
     },
     "pvpc_next_vacia": {
       "title": "PVPC Next ja no té entitats",
-      "description": "L'entrada «{titulo}» de PVPC Next ja no té entitats (s'han importat a PVPC + Bono Social). Elimina-la a Configuració → Dispositius i serveis i desinstal·la PVPC Next i la seva targeta des de HACS per evitar descàrregues duplicades."
+      "description": "L'entrada «{titulo}» de PVPC Next ja no té entitats (s'han importat a PVPC + Bono Social). Elimina-la a Configuració → Dispositius i serveis i desinstal·la PVPC Next i la seva targeta des de Marketplace (abans HACS) per evitar descàrregues duplicades."
     },
     "nombres_cambiados": {
       "title": "Entitats reanomenades a sensor.pvpc_bs_*",

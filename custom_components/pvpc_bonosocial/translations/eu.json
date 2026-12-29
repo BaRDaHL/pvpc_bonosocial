@@ -58,7 +58,7 @@
       },
       "importar_pvpc_next": {
         "title": "Inportatu PVPC Next-etik",
-        "description": "«{titulo}» sarrerako {total} entitate eramango dira integrazio honetara, beren historia eta estatistikekin: {entidades}.\n\n**sensor.pvpc_bs_*** izena hartuko dute (adibidez, sensor.esios_pvpc → sensor.pvpc_bs_precio). Energia panela bere kabuz eguneratzen da; zure script, automatizazio eta panelak eskuz aldatu beharko dituzu: amaitzean, zerrenda osoa ikusiko duzu Konponketak atalean.\n\nInportatzen diren aukerak: tarifa ({tarifa}), potentziak, prezio onenaren helburua, maiztasunak, API pribatua eta prezio-modua (tokena: {token}).\n\nPVPC Next-en sarrera desaktibatuta geratuko da; gero, ezabatu egin dezakezu, eta PVPC Next eta haren txartela desinstalatu HACS bidez.\n\n**Lehenago, egin Home Assistant-en segurtasun-kopia bat.**",
+        "description": "«{titulo}» sarrerako {total} entitate eramango dira integrazio honetara, beren historia eta estatistikekin: {entidades}.\n\n**sensor.pvpc_bs_*** izena hartuko dute (adibidez, sensor.esios_pvpc → sensor.pvpc_bs_precio). Energia panela bere kabuz eguneratzen da; zure script, automatizazio eta panelak eskuz aldatu beharko dituzu: amaitzean, zerrenda osoa ikusiko duzu Konponketak atalean.\n\nInportatzen diren aukerak: tarifa ({tarifa}), potentziak, prezio onenaren helburua, maiztasunak, API pribatua eta prezio-modua (tokena: {token}).\n\nPVPC Next-en sarrera desaktibatuta geratuko da; gero, ezabatu egin dezakezu, eta PVPC Next eta haren txartela desinstalatu Marketplace (lehen HACS) bidez.\n\n**Lehenago, egin Home Assistant-en segurtasun-kopia bat.**",
         "data": {
           "copia_seguridad": "Home Assistant-en segurtasun-kopia bat egin dut"
         }
@@ -396,11 +396,11 @@
     },
     "tabla_peajes_desfasada": {
       "title": "Bidesarien taula zaharkituta: eguneratu integrazioa",
-      "description": "Prezioa argitaratuta duten {total} ordutan, ESIOSek aplikatutako energiaren bidesaria + karga ez dator bat integrazioaren taulako (bertsioa: {version}) bakar batekin ere: bidesariak edo kargak aldatu egin dira. Bitartean, faktura balio zaharrekin kalkulatzen da, eta ordu horien aldia egutegitik ateratzen da. Eguneratu PVPC + Bono Social HACS bidez; azken bertsioa baduzu jada, ireki issue bat. Azken orduak: {horas}."
+      "description": "Prezioa argitaratuta duten {total} ordutan, ESIOSek aplikatutako energiaren bidesaria + karga ez dator bat integrazioaren taulako (bertsioa: {version}) bakar batekin ere: bidesariak edo kargak aldatu egin dira. Bitartean, faktura balio zaharrekin kalkulatzen da, eta ordu horien aldia egutegitik ateratzen da. Eguneratu PVPC + Bono Social Marketplace (lehen HACS) bidez; azken bertsioa baduzu jada, ireki issue bat. Azken orduak: {horas}."
     },
     "tarifas_por_revisar": {
       "title": "Baliteke {anio} urteko balio arautuak zaharkituta egotea",
-      "description": "{desde} datatik aurrera, baliteke fakturak erabiltzen dituen balio batzuk (bidesariak, kargak, finantzaketa edo gizarte-bonuaren ehunekoa) arauz aldatu izana, eta integrazioaren taulak (bertsioa: {version}) oraindik ez ditu berriak. Bitartean, faktura ezagutzen diren azken balioekin kalkulatzen da, behin-behinekotzat adierazitakoekin izan ezik. Kontzeptuak: {conceptos}. Eguneratu PVPC + Bono Social HACS bidez; abisua desagertu egingo da taula eguneratuta dagoenean."
+      "description": "{desde} datatik aurrera, baliteke fakturak erabiltzen dituen balio batzuk (bidesariak, kargak, finantzaketa edo gizarte-bonuaren ehunekoa) arauz aldatu izana, eta integrazioaren taulak (bertsioa: {version}) oraindik ez ditu berriak. Bitartean, faktura ezagutzen diren azken balioekin kalkulatzen da, behin-behinekotzat adierazitakoekin izan ezik. Kontzeptuak: {conceptos}. Eguneratu PVPC + Bono Social Marketplace (lehen HACS) bidez; abisua desagertu egingo da taula eguneratuta dagoenean."
     },
     "importar_pvpc_next": {
       "title": "Inportatu PVPC Next-en entitateak",
@@ -408,7 +408,7 @@
         "step": {
           "confirmar": {
             "title": "Inportatu PVPC Next-etik",
-            "description": "«{titulo}» sarrerako {total} entitate eramango dira integrazio honetara, beren historia eta estatistikekin: {entidades}.\n\n**sensor.pvpc_bs_*** izena hartuko dute (adibidez, sensor.esios_pvpc → sensor.pvpc_bs_precio). Energia panela bere kabuz eguneratzen da; zure script, automatizazio eta panelak eskuz aldatu beharko dituzu: amaitzean, zerrenda osoa ikusiko duzu Konponketak atalean.\n\nInportatzen diren aukerak: tarifa ({tarifa}), potentziak, prezio onenaren helburua, maiztasunak, API pribatua eta prezio-modua (tokena: {token}).\n\nPVPC Next-en sarrera desaktibatuta geratuko da; gero, ezabatu egin dezakezu, eta PVPC Next eta haren txartela desinstalatu HACS bidez.\n\n**Lehenago, egin Home Assistant-en segurtasun-kopia bat.**",
+            "description": "«{titulo}» sarrerako {total} entitate eramango dira integrazio honetara, beren historia eta estatistikekin: {entidades}.\n\n**sensor.pvpc_bs_*** izena hartuko dute (adibidez, sensor.esios_pvpc → sensor.pvpc_bs_precio). Energia panela bere kabuz eguneratzen da; zure script, automatizazio eta panelak eskuz aldatu beharko dituzu: amaitzean, zerrenda osoa ikusiko duzu Konponketak atalean.\n\nInportatzen diren aukerak: tarifa ({tarifa}), potentziak, prezio onenaren helburua, maiztasunak, API pribatua eta prezio-modua (tokena: {token}).\n\nPVPC Next-en sarrera desaktibatuta geratuko da; gero, ezabatu egin dezakezu, eta PVPC Next eta haren txartela desinstalatu Marketplace (lehen HACS) bidez.\n\n**Lehenago, egin Home Assistant-en segurtasun-kopia bat.**",
             "data": {
               "copia_seguridad": "Home Assistant-en segurtasun-kopia bat egin dut"
             }
@@ -424,7 +424,7 @@
     },
     "pvpc_next_vacia": {
       "title": "PVPC Next-ek jada ez du entitaterik",
-      "description": "PVPC Next-en «{titulo}» sarrerak jada ez du entitaterik (PVPC + Bono Social integraziora inportatu dira). Ezabatu Ezarpenak → Gailuak eta zerbitzuak atalean, eta desinstalatu PVPC Next eta haren txartela HACS bidez, deskarga bikoiztuak saihesteko."
+      "description": "PVPC Next-en «{titulo}» sarrerak jada ez du entitaterik (PVPC + Bono Social integraziora inportatu dira). Ezabatu Ezarpenak → Gailuak eta zerbitzuak atalean, eta desinstalatu PVPC Next eta haren txartela Marketplace (lehen HACS) bidez, deskarga bikoiztuak saihesteko."
     },
     "nombres_cambiados": {
       "title": "Entitateen izena sensor.pvpc_bs_* bihurtu da",

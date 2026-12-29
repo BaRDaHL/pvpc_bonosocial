@@ -1,6 +1,6 @@
 {
   "esquema": 1,
-  "version": "2026-12-22",
+  "version": "2026-12-29",
   "nota": "Valores regulados con vigencia. 'desde' y 'hasta' inclusive (AAAA-MM-DD); 'hasta' null = vigente. 'condicion' restringe un valor a ciertos suministros; si ninguno condicionado aplica, vale el general. 'provisional': pendiente de confirmar. 'revisar_desde': desde esa fecha el valor puede estar desfasado (peajes, cargos, financiación y % del bono cambian por norma cada año); el motor lo sigue usando y la integración avisa en Reparaciones.",
   "conceptos": {
     "peaje_potencia_p1": {
@@ -8,7 +8,8 @@
       "valores": [
         {"desde": "2024-01-01", "hasta": "2024-12-31", "valor": "25.391661", "fuente": "factura dic-2024", "provisional": true},
         {"desde": "2025-01-01", "hasta": "2025-12-31", "valor": "26.930550", "fuente": "facturas 2025"},
-        {"desde": "2026-01-01", "hasta": null, "valor": "27.704413", "fuente": "BOE-A-2025-26348 (23,324952) + BOE-A-2025-26705 (4,379461)", "revisar_desde": "2027-01-01"}
+        {"desde": "2026-01-01", "hasta": "2026-12-31", "valor": "27.704413", "fuente": "BOE-A-2025-26348 (23,324952) + BOE-A-2025-26705 (4,379461)"},
+        {"desde": "2027-01-01", "hasta": null, "valor": "27.249420", "fuente": "BOE-A-2026-27471 (23,054645) + BOE-A-2026-27419 (4,194775)", "revisar_desde": "2028-01-01"}
       ]
     },
     "peaje_potencia_p2": {
@@ -16,7 +17,8 @@
       "valores": [
         {"desde": "2024-01-01", "hasta": "2024-12-31", "valor": "0.968852", "fuente": "factura dic-2024", "provisional": true},
         {"desde": "2025-01-01", "hasta": "2025-12-31", "valor": "0.697588", "fuente": "facturas 2025"},
-        {"desde": "2026-01-01", "hasta": null, "valor": "0.725423", "fuente": "BOE-A-2025-26348 (0,443770) + BOE-A-2025-26705 (0,281653)", "revisar_desde": "2027-01-01"}
+        {"desde": "2026-01-01", "hasta": "2026-12-31", "valor": "0.725423", "fuente": "BOE-A-2025-26348 (0,443770) + BOE-A-2025-26705 (0,281653)"},
+        {"desde": "2027-01-01", "hasta": null, "valor": "0.701063", "fuente": "BOE-A-2026-27471 (0,431288) + BOE-A-2026-27419 (0,269775)", "revisar_desde": "2028-01-01"}
       ]
     },
     "peaje_energia_p1": {
@@ -24,7 +26,8 @@
       "valores": [
         {"desde": "2024-01-01", "hasta": "2024-12-31", "valor": "0.076974", "fuente": "factura dic-2024", "provisional": true},
         {"desde": "2025-01-01", "hasta": "2025-12-31", "valor": "0.092539", "fuente": "facturas 2025"},
-        {"desde": "2026-01-01", "hasta": null, "valor": "0.097553", "fuente": "BOE-A-2025-26348 (0,033261) + BOE-A-2025-26705 (0,064292)", "revisar_desde": "2027-01-01"}
+        {"desde": "2026-01-01", "hasta": "2026-12-31", "valor": "0.097553", "fuente": "BOE-A-2025-26348 (0,033261) + BOE-A-2025-26705 (0,064292)"},
+        {"desde": "2027-01-01", "hasta": null, "valor": "0.092542", "fuente": "BOE-A-2026-27471 (0,030961) + BOE-A-2026-27419 (0,061581)", "revisar_desde": "2028-01-01"}
       ]
     },
     "peaje_energia_p2": {
@@ -32,7 +35,8 @@
       "valores": [
         {"desde": "2024-01-01", "hasta": "2024-12-31", "valor": "0.027963", "fuente": "factura dic-2024", "provisional": true},
         {"desde": "2025-01-01", "hasta": "2025-12-31", "valor": "0.028201", "fuente": "facturas 2025"},
-        {"desde": "2026-01-01", "hasta": null, "valor": "0.029267", "fuente": "BOE-A-2025-26348 (0,016409) + BOE-A-2025-26705 (0,012858)", "revisar_desde": "2027-01-01"}
+        {"desde": "2026-01-01", "hasta": "2026-12-31", "valor": "0.029267", "fuente": "BOE-A-2025-26348 (0,016409) + BOE-A-2025-26705 (0,012858)"},
+        {"desde": "2027-01-01", "hasta": null, "valor": "0.027513", "fuente": "BOE-A-2026-27471 (0,015197) + BOE-A-2026-27419 (0,012316)", "revisar_desde": "2028-01-01"}
       ]
     },
     "peaje_energia_p3": {
@@ -40,7 +44,8 @@
       "valores": [
         {"desde": "2024-01-01", "hasta": "2024-12-31", "valor": "0.002752", "fuente": "factura dic-2024", "provisional": true},
         {"desde": "2025-01-01", "hasta": "2025-12-31", "valor": "0.002994", "fuente": "facturas 2025"},
-        {"desde": "2026-01-01", "hasta": null, "valor": "0.003292", "fuente": "BOE-A-2025-26348 (0,000077) + BOE-A-2025-26705 (0,003215)", "revisar_desde": "2027-01-01"}
+        {"desde": "2026-01-01", "hasta": "2026-12-31", "valor": "0.003292", "fuente": "BOE-A-2025-26348 (0,000077) + BOE-A-2025-26705 (0,003215)"},
+        {"desde": "2027-01-01", "hasta": null, "valor": "0.003150", "fuente": "BOE-A-2026-27471 (0,000071) + BOE-A-2026-27419 (0,003079)", "revisar_desde": "2028-01-01"}
       ]
     },
     "margen_comercializacion": {

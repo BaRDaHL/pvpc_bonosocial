@@ -58,7 +58,7 @@
       },
       "importar_pvpc_next": {
         "title": "Importar desde PVPC Next",
-        "description": "Moveranse {total} entidades de «{titulo}» a esta integración co seu historial e as súas estatísticas: {entidades}.\n\nPasarán a chamarse **sensor.pvpc_bs_*** (por exemplo, sensor.esios_pvpc → sensor.pvpc_bs_precio). O panel de Enerxía actualízase só; os teus scripts, automatizacións e paneis haberá que cambialos a man: ao rematar verás a lista completa en Reparacións.\n\nOpcións que se importan: tarifa {tarifa}, potencias, obxectivo de mellor prezo, frecuencias, API privada e modo de prezo (token: {token}).\n\nA entrada de PVPC Next quedará desactivada; despois poderás eliminala e desinstalar PVPC Next e a súa tarxeta desde HACS.\n\n**Fai antes unha copia de seguranza de Home Assistant.**",
+        "description": "Moveranse {total} entidades de «{titulo}» a esta integración co seu historial e as súas estatísticas: {entidades}.\n\nPasarán a chamarse **sensor.pvpc_bs_*** (por exemplo, sensor.esios_pvpc → sensor.pvpc_bs_precio). O panel de Enerxía actualízase só; os teus scripts, automatizacións e paneis haberá que cambialos a man: ao rematar verás a lista completa en Reparacións.\n\nOpcións que se importan: tarifa {tarifa}, potencias, obxectivo de mellor prezo, frecuencias, API privada e modo de prezo (token: {token}).\n\nA entrada de PVPC Next quedará desactivada; despois poderás eliminala e desinstalar PVPC Next e a súa tarxeta desde Marketplace (antes HACS).\n\n**Fai antes unha copia de seguranza de Home Assistant.**",
         "data": {
           "copia_seguridad": "Fixen unha copia de seguranza de Home Assistant"
         }
@@ -396,11 +396,11 @@
     },
     "tabla_peajes_desfasada": {
       "title": "Táboa de peaxes desfasada: actualiza a integración",
-      "description": "En {total} horas con prezo publicado, a peaxe + cargo de enerxía que aplicou ESIOS non coincide con ningún valor da táboa da integración (versión {version}): as peaxes ou os cargos cambiaron. Mentres tanto, a factura calcúlase cos valores antigos e o período desas horas sae do calendario. Actualiza PVPC + Bono Social desde HACS; se xa tes a última versión, abre unha incidencia (issue). Últimas horas: {horas}."
+      "description": "En {total} horas con prezo publicado, a peaxe + cargo de enerxía que aplicou ESIOS non coincide con ningún valor da táboa da integración (versión {version}): as peaxes ou os cargos cambiaron. Mentres tanto, a factura calcúlase cos valores antigos e o período desas horas sae do calendario. Actualiza PVPC + Bono Social desde Marketplace (antes HACS); se xa tes a última versión, abre unha incidencia (issue). Últimas horas: {horas}."
     },
     "tarifas_por_revisar": {
       "title": "Valores regulados de {anio} que poden estar desfasados",
-      "description": "Desde o {desde} poden ter cambiado por norma algúns valores que usa a factura (peaxes, cargos, financiamento ou porcentaxe do bono social) e a táboa da integración (versión {version}) aínda non trae os novos. Mentres tanto, a factura calcúlase cos últimos coñecidos, agás os que se indican como provisionais. Conceptos: {conceptos}. Actualiza PVPC + Bono Social desde HACS; o aviso desaparece cando a táboa estea ao día."
+      "description": "Desde o {desde} poden ter cambiado por norma algúns valores que usa a factura (peaxes, cargos, financiamento ou porcentaxe do bono social) e a táboa da integración (versión {version}) aínda non trae os novos. Mentres tanto, a factura calcúlase cos últimos coñecidos, agás os que se indican como provisionais. Conceptos: {conceptos}. Actualiza PVPC + Bono Social desde Marketplace (antes HACS); o aviso desaparece cando a táboa estea ao día."
     },
     "importar_pvpc_next": {
       "title": "Importar as entidades de PVPC Next",
@@ -408,7 +408,7 @@
         "step": {
           "confirmar": {
             "title": "Importar desde PVPC Next",
-            "description": "Moveranse {total} entidades de «{titulo}» a esta integración co seu historial e as súas estatísticas: {entidades}.\n\nPasarán a chamarse **sensor.pvpc_bs_*** (por exemplo, sensor.esios_pvpc → sensor.pvpc_bs_precio). O panel de Enerxía actualízase só; os teus scripts, automatizacións e paneis haberá que cambialos a man: ao rematar verás a lista completa en Reparacións.\n\nOpcións que se importan: tarifa {tarifa}, potencias, obxectivo de mellor prezo, frecuencias, API privada e modo de prezo (token: {token}).\n\nA entrada de PVPC Next quedará desactivada; despois poderás eliminala e desinstalar PVPC Next e a súa tarxeta desde HACS.\n\n**Fai antes unha copia de seguranza de Home Assistant.**",
+            "description": "Moveranse {total} entidades de «{titulo}» a esta integración co seu historial e as súas estatísticas: {entidades}.\n\nPasarán a chamarse **sensor.pvpc_bs_*** (por exemplo, sensor.esios_pvpc → sensor.pvpc_bs_precio). O panel de Enerxía actualízase só; os teus scripts, automatizacións e paneis haberá que cambialos a man: ao rematar verás a lista completa en Reparacións.\n\nOpcións que se importan: tarifa {tarifa}, potencias, obxectivo de mellor prezo, frecuencias, API privada e modo de prezo (token: {token}).\n\nA entrada de PVPC Next quedará desactivada; despois poderás eliminala e desinstalar PVPC Next e a súa tarxeta desde Marketplace (antes HACS).\n\n**Fai antes unha copia de seguranza de Home Assistant.**",
             "data": {
               "copia_seguridad": "Fixen unha copia de seguranza de Home Assistant"
             }
@@ -424,7 +424,7 @@
     },
     "pvpc_next_vacia": {
       "title": "PVPC Next xa non ten entidades",
-      "description": "A entrada «{titulo}» de PVPC Next xa non ten entidades (importáronse a PVPC + Bono Social). Elimínaa en Axustes → Dispositivos e servizos e desinstala PVPC Next e a súa tarxeta desde HACS para evitar descargas duplicadas."
+      "description": "A entrada «{titulo}» de PVPC Next xa non ten entidades (importáronse a PVPC + Bono Social). Elimínaa en Axustes → Dispositivos e servizos e desinstala PVPC Next e a súa tarxeta desde Marketplace (antes HACS) para evitar descargas duplicadas."
     },
     "nombres_cambiados": {
       "title": "Entidades renomeadas a sensor.pvpc_bs_*",

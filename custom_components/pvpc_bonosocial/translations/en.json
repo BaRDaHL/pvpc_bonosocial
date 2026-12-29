@@ -58,7 +58,7 @@
       },
       "importar_pvpc_next": {
         "title": "Import from PVPC Next",
-        "description": "{total} entities of «{titulo}» will move to this integration with their history and statistics: {entidades}.\n\nThey will be renamed to **sensor.pvpc_bs_*** (for example, sensor.esios_pvpc → sensor.pvpc_bs_precio). The Energy dashboard is updated automatically; your scripts, automations and dashboards must be changed by hand: the full list will be shown in Repairs when finished.\n\nImported options: tariff {tarifa}, powers, better-price target, update frequencies, private API and price mode (token: {token}).\n\nThe PVPC Next entry will be disabled; afterwards you can delete it and uninstall PVPC Next and its card from HACS.\n\n**Make a Home Assistant backup first.**",
+        "description": "{total} entities of «{titulo}» will move to this integration with their history and statistics: {entidades}.\n\nThey will be renamed to **sensor.pvpc_bs_*** (for example, sensor.esios_pvpc → sensor.pvpc_bs_precio). The Energy dashboard is updated automatically; your scripts, automations and dashboards must be changed by hand: the full list will be shown in Repairs when finished.\n\nImported options: tariff {tarifa}, powers, better-price target, update frequencies, private API and price mode (token: {token}).\n\nThe PVPC Next entry will be disabled; afterwards you can delete it and uninstall PVPC Next and its card from the Marketplace (formerly HACS).\n\n**Make a Home Assistant backup first.**",
         "data": {
           "copia_seguridad": "I have made a Home Assistant backup"
         }
@@ -396,11 +396,11 @@
     },
     "tabla_peajes_desfasada": {
       "title": "Outdated access toll table: update the integration",
-      "description": "In {total} hours with published prices, the energy toll + charge applied by ESIOS does not match any value in the integration table (version {version}): tolls or charges have changed. Meanwhile, the bill is calculated with the old values and the period of those hours comes from the calendar. Update PVPC + Bono Social from HACS; if you already have the latest version, please open an issue. Latest hours: {horas}."
+      "description": "In {total} hours with published prices, the energy toll + charge applied by ESIOS does not match any value in the integration table (version {version}): tolls or charges have changed. Meanwhile, the bill is calculated with the old values and the period of those hours comes from the calendar. Update PVPC + Bono Social from the Marketplace (formerly HACS); if you already have the latest version, please open an issue. Latest hours: {horas}."
     },
     "tarifas_por_revisar": {
       "title": "Regulated values of {anio} possibly outdated",
-      "description": "Since {desde}, some values used by the bill (access tolls, charges, social bonus financing or discount) may have changed by regulation, and the integration table (version {version}) does not include the new ones yet. Meanwhile, the bill is calculated with the last known values, except those shown as provisional. Concepts: {conceptos}. Update PVPC + Bono Social from HACS; this notice disappears once the table is up to date."
+      "description": "Since {desde}, some values used by the bill (access tolls, charges, social bonus financing or discount) may have changed by regulation, and the integration table (version {version}) does not include the new ones yet. Meanwhile, the bill is calculated with the last known values, except those shown as provisional. Concepts: {conceptos}. Update PVPC + Bono Social from the Marketplace (formerly HACS); this notice disappears once the table is up to date."
     },
     "importar_pvpc_next": {
       "title": "Import the PVPC Next entities",
@@ -408,7 +408,7 @@
         "step": {
           "confirmar": {
             "title": "Import from PVPC Next",
-            "description": "{total} entities of «{titulo}» will move to this integration with their history and statistics: {entidades}.\n\nThey will be renamed to **sensor.pvpc_bs_*** (for example, sensor.esios_pvpc → sensor.pvpc_bs_precio). The Energy dashboard is updated automatically; your scripts, automations and dashboards must be changed by hand: the full list will be shown in Repairs when finished.\n\nImported options: tariff {tarifa}, powers, better-price target, update frequencies, private API and price mode (token: {token}).\n\nThe PVPC Next entry will be disabled; afterwards you can delete it and uninstall PVPC Next and its card from HACS.\n\n**Make a Home Assistant backup first.**",
+            "description": "{total} entities of «{titulo}» will move to this integration with their history and statistics: {entidades}.\n\nThey will be renamed to **sensor.pvpc_bs_*** (for example, sensor.esios_pvpc → sensor.pvpc_bs_precio). The Energy dashboard is updated automatically; your scripts, automations and dashboards must be changed by hand: the full list will be shown in Repairs when finished.\n\nImported options: tariff {tarifa}, powers, better-price target, update frequencies, private API and price mode (token: {token}).\n\nThe PVPC Next entry will be disabled; afterwards you can delete it and uninstall PVPC Next and its card from the Marketplace (formerly HACS).\n\n**Make a Home Assistant backup first.**",
             "data": {
               "copia_seguridad": "I have made a Home Assistant backup"
             }
@@ -424,7 +424,7 @@
     },
     "pvpc_next_vacia": {
       "title": "PVPC Next has no entities left",
-      "description": "The PVPC Next entry «{titulo}» has no entities left (they were imported into PVPC + Bono Social). Delete it in Settings → Devices & services and uninstall PVPC Next and its card from HACS to avoid duplicate downloads."
+      "description": "The PVPC Next entry «{titulo}» has no entities left (they were imported into PVPC + Bono Social). Delete it in Settings → Devices & services and uninstall PVPC Next and its card from the Marketplace (formerly HACS) to avoid duplicate downloads."
     },
     "nombres_cambiados": {
       "title": "Entities renamed to sensor.pvpc_bs_*",

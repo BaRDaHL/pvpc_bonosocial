@@ -60,6 +60,9 @@ def hora_valida(texto: str) -> bool:
     return True
 
 
+MARGEN_REDONDEO_KWH = 1
+
+
 def errores_factura(
     kwh: Mapping[str, int], total: Decimal | float, bonificados: int | None
 ) -> dict[str, str]:
@@ -67,10 +70,13 @@ def errores_factura(
 
     Sin consumo con importe es una factura posible (casa vacía: se paga la potencia); a cero euros
     no, porque la potencia y el alquiler siempre se facturan.
+
+    Los bonificados pueden pasar en 1 kWh de la suma de P1, P2 y P3: la factura redondea cada
+    cifra por separado (41 + 76 + 247 = 364 con 365 bonificados).
     """
     errores: dict[str, str] = {}
     if total <= 0:
         errores["total"] = "importe_a_cero"
-    if bonificados is not None and bonificados > sum(kwh.values()):
+    if bonificados is not None and bonificados > sum(kwh.values()) + MARGEN_REDONDEO_KWH:
         errores["kwh_bonificados"] = "bonificados_mayor_que_consumo"
     return errores

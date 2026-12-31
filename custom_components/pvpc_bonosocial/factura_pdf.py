@@ -1,8 +1,9 @@
 """Datos de una factura de luz en PDF para conciliarla (F4).
 
 Solo reconoce las facturas de la **Comercializadora Regulada, Gas & Power** (Naturgy),
-la comercializadora de referencia del titular: es la única de la que hay facturas para
-probarlo. Para añadir otra hacen falta de 3 a 5 facturas consecutivas en PDF (README).
+en castellano o catalán, la comercializadora de referencia del titular: es la única
+de la que hay facturas para probarlo.
+Para añadir otra hacen falta de 3 a 5 facturas consecutivas en PDF (README).
 """
 
 from __future__ import annotations
@@ -15,8 +16,10 @@ from decimal import Decimal
 from .pdf_texto import texto_pdf
 
 MESES = {
-    "enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6, "julio": 7,
-    "agosto": 8, "septiembre": 9, "setiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12,
+    "enero": 1, "gener": 1, "febrero": 2, "febrer": 2, "marzo": 3, "març": 3, "abril": 4,
+    "mayo": 5, "maig": 5, "junio": 6, "juny": 6, "julio": 7, "juliol": 7, "agosto": 8, "agost": 8,
+    "septiembre": 9, "setiembre": 9, "setembre": 9, "octubre": 10, "noviembre": 11, "novembre": 11,
+    "diciembre": 12, "desembre": 12,
 }  # fmt: skip
 NUM = r"-?\d{1,3}(?:\.\d{3})*,\d{2}"
 
@@ -58,25 +61,25 @@ def leer_factura(pdf: bytes) -> DatosFactura:
         raise FacturaNoReconocida(f"No se puede leer el PDF: {exc}") from exc
     if not re.search(r"Comercializadora Regulada,? Gas ?& ?Power", texto, re.I):
         raise FacturaNoReconocida(
-            "Solo se reconocen las facturas de la Comercializadora Regulada, Gas & Power (Naturgy)"
+            "Solo se reconocen las facturas de la Comercializadora Regulada, Gas & Power (Naturgy) en castellano o catalán"
         )
     periodo = re.search(r"(\d{1,2} de \w+ de \d{4}) a (\d{1,2} de \w+ de \d{4})", texto)
-    total = re.search(r"TOTAL IMPORTE FACTURA: (" + NUM + r") ?€", texto)
-    consumos = dict(re.findall(r"Consumo en P([123]): (\d+) kWh", texto))
+    total = re.search(r"TOTAL IMPORTE? FACTURA: (" + NUM + r") ?€", texto)
+    consumos = dict(re.findall(r"Consumo? en P([123]): (\d+) kWh", texto))
     if not periodo or not total or set(consumos) != {"1", "2", "3"}:
         raise FacturaNoReconocida("No se encuentran el periodo, el total o los consumos P1/P2/P3")
-    emision = re.search(r"emitida el (\d{1,2} de \w+ de \d{4})", texto)
-    bonificados = re.search(r"Consumo bonificado: (\d+) kWh", texto)
+    emision = re.search(r"(emitida|emesa) el (\d{1,2} de \w+ de \d{4})", texto)
+    bonificados = re.search(r"(Consumo bonificado|Consum bonificat): (\d+) kWh", texto)
     # La devolución de la fianza de la distribuidora (RD 88/2026) va en «Otros conceptos» y rebaja el
     # total, pero no es luz: se suma de vuelta para que la factura refleje lo que costó el suministro.
-    deposito = re.search(r"Dep[óo]sito de garant[íi]a:[ .]*(" + NUM + r") ?€", texto, re.I)
+    deposito = re.search(r"Dep[òóo]sito? de garant[íi]a:[ .]*(" + NUM + r") ?€", texto, re.I)
     return DatosFactura(
         comercializadora="Comercializadora Regulada, Gas & Power",
         inicio=_fecha(periodo.group(1)),
         fin=_fecha(periodo.group(2)),
-        emision=_fecha(emision.group(1)) if emision else None,
+        emision=_fecha(emision.group(2)) if emision else None,
         kwh={f"P{p}": int(v) for p, v in sorted(consumos.items())},
         total=_num(total.group(1)) - (_num(deposito.group(1)) if deposito else 0),
-        bonificados=int(bonificados.group(1)) if bonificados else None,
+        bonificados=int(bonificados.group(2)) if bonificados else None,
         rectificativa=bool(re.search(r"rectificativa|rectifica a", texto, re.I)),
     )

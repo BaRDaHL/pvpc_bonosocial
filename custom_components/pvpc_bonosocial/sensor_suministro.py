@@ -22,7 +22,9 @@ from homeassistant.util import slugify
 
 from .const import CONF_IDS_HEREDADOS, DOMAIN, PREFIJO_ENTIDADES, SUBENTRY_SUMINISTRO
 from .facturacion import DatosFacturacion, FacturacionSuministro
+from .fallos import texto_fallo
 from .helpers import primera_subentrada
+from .idiomas import idioma
 from .prices.aiopvpc.const import REFERENCE_TZ
 
 EUR = "EUR"
@@ -226,7 +228,7 @@ class ComprobacionFactura(_Base):
                 "horas_periodo": cnmc.get("horas_periodo"),
             }
         elif c.get("cnmc_error"):
-            out["error"] = c["cnmc_error"]
+            out["error"] = texto_fallo(c["cnmc_error"], idioma(self.coordinator.hass.config.language))
         return out
 
 

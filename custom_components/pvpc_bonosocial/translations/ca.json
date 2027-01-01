@@ -399,8 +399,8 @@
       "description": "En {total} hores amb preu publicat, el peatge + càrrec d'energia que ha aplicat ESIOS no coincideix amb cap dels de la taula de la integració (versió {version}): els peatges o els càrrecs han canviat. Mentrestant, la factura es calcula amb els valors antics i el període d'aquestes hores surt del calendari. Actualitza PVPC + Bono Social des de Marketplace (abans HACS); si ja tens l'última versió, obre una incidència (issue). Últimes hores: {horas}."
     },
     "tarifas_por_revisar": {
-      "title": "Valors regulats de {anio} possiblement desfasats",
-      "description": "Des del {desde} poden haver canviat per norma alguns valors que fa servir la factura (peatges, càrrecs, finançament o percentatge del bo social) i la taula de la integració (versió {version}) encara no porta els nous. Mentrestant, la factura es calcula amb els últims coneguts, tret dels que s'indiquen com a provisionals. Conceptes: {conceptos}. Actualitza PVPC + Bono Social des de Marketplace (abans HACS); l'avís desapareix quan la taula estigui al dia."
+      "title": "Falta algun valor oficial de la factura",
+      "description": "Aquesta versió encara no té el valor oficial des del {desde} de: {conceptos}. Mentrestant es fa servir l'últim conegut, o el provisional que s'indica. No has de fer res: quan es publiqui, arribarà en una actualització de PVPC + Bono Social. Si ja n'hi ha una a Marketplace (abans HACS), instal·la-la i l'avís desapareixerà."
     },
     "importar_pvpc_next": {
       "title": "Importar les entitats de PVPC Next",
@@ -586,7 +586,8 @@
             "comparador_envio": "Quan enviar-la",
             "comparador_umbral_eur": "Estalvi mínim per enviar-la (€/any)",
             "comparador_formato": "Format del missatge",
-            "factura_en_curso": "Factura en curs"
+            "factura_en_curso": "Factura en curs",
+            "conservar_facturas": "Mesos de factures que es conserven"
           },
           "data_description": {
             "arrastre_inicial_kwh": "Els kWh bonificables que et van sobrar en els últims 12 mesos i que encara no has gastat. Si no ho saps, deixa 0: es corregirà en conciliar les factures.",
@@ -599,8 +600,13 @@
             "fin_ultima_factura": "Fi de l'última factura: és l'inici del període en curs. En reconfigurar es proposa el que regeix ara; si el canvies, el període en curs passa a començar aquell dia (també cap enrere) i es recalculen els períodes estimats posteriors.",
             "dias_hasta_emision": "Entre 0 i 30 dies.",
             "alquiler_contador_eur_mes": "Entre 0 i 5 €.",
-            "factura_en_curso": "Mentre la font no ha publicat les últimes hores (Datadis triga d'1 a 5 dies): estimar-les amb el teu consum de les últimes setmanes (xifres provisionals, marcades amb ≈) o mostrar només el que s'ha rebut («dades fins a …»). La previsió al tancament sempre les estima, i els kWh bonificables restants les compten com a gastades."
+            "factura_en_curso": "Mentre la font no ha publicat les últimes hores (Datadis triga d'1 a 5 dies): estimar-les amb el teu consum de les últimes setmanes (xifres provisionals, marcades amb ≈) o mostrar només el que s'ha rebut («dades fins a …»). La previsió al tancament sempre les estima, i els kWh bonificables restants les compten com a gastades.",
+            "conservar_facturas": "Entre 13 i 120. Les que passin de 13 només es desen per exportar-les i per al resum per any: els càlculs fan servir sempre les 13 últimes. Si l'abaixes i sobren factures, s'avisa abans d'esborrar-les."
           }
+        },
+        "recorte_facturas": {
+          "title": "S'esborraran factures",
+          "description": "Amb aquest ajust s'esborraran les {n} factures més antigues (del {desde} al {hasta}). Si les vols desar, tanca aquesta finestra i exporta-les abans des de la targeta. Prem Envia per esborrar-les i desar el canvi."
         },
         "comprobacion": {
           "title": "Comprovació amb Shelly EM (opcional)",
@@ -613,9 +619,9 @@
         },
         "factura_real": {
           "title": "Factura real",
-          "description": "Puja el PDF de la factura per llegir-ne les dades automàticament, o un **ZIP amb diverses factures** per introduir-les totes d'una vegada (només factures de la Comercializadora Regulada, Gas & Power, de Naturgy). També el pots deixar buit i escriure les dades a mà al pas següent.",
+          "description": "Puja el PDF de la factura per llegir-ne les dades automàticament, o un **ZIP amb diverses factures** per introduir-les totes d'una vegada (només factures de la Comercializadora Regulada, Gas & Power, de Naturgy). També el pots deixar buit i escriure les dades a mà al pas següent. També val el **CSV exportat** des de la targeta: només hi entren les factures reals.",
           "data": {
-            "pdf": "PDF de la factura (o ZIP amb diverses)"
+            "pdf": "PDF de la factura (o ZIP amb diverses, o CSV exportat)"
           }
         },
         "factura_datos": {
@@ -647,12 +653,12 @@
           }
         },
         "factura_lote": {
-          "title": "Factures del ZIP",
+          "title": "Factures llegides",
           "description": "S'han llegit {n} factures:\n\n{lista}{descartadas}\n\nPrem Envia per introduir-les totes. Si alguna se solapa amb una altra ja introduïda, la substitueix."
         },
         "factura_hecha": {
           "title": "Factura introduïda",
-          "description": "Factura del {inicio} al {fin} introduïda. En vols afegir una altra?",
+          "description": "Factura del {inicio} al {fin} introduïda. En vols afegir una altra?{aviso}",
           "menu_options": {
             "factura_real": "Afegir una altra factura",
             "terminar": "Acabar"
@@ -688,7 +694,7 @@
         "fuente_no_encontrada": "No existeix aquesta entitat o encara no té estat.",
         "fuente_no_energia": "El sensor ha de ser d'energia (kWh, Wh o MWh) amb state_class total o total_increasing.",
         "pdf_no_reconocido": "No es reconeix el PDF. Només es llegeixen les factures de la Comercializadora Regulada, Gas & Power (Naturgy); amb altres, deixa el fitxer buit i introdueix les dades a mà.",
-        "demasiado_grande": "El fitxer és massa gran: com a màxim 4 MiB per PDF, i un ZIP de fins a 50 MiB amb 12 PDF.",
+        "demasiado_grande": "El fitxer és massa gran: com a màxim 4 MiB per PDF, 1 MiB per CSV i un ZIP de fins a 50 MiB amb 12 PDF.",
         "pdf_no_subido": "No s'ha pogut llegir el fitxer pujat. Torna'l a pujar.",
         "es_abono": "És un abonament (factura rectificativa amb import negatiu). Puja la factura que la substitueix.",
         "factura_futura": "La factura no pot acabar després d'avui: revisa la data de fi.",
@@ -696,6 +702,7 @@
         "fecha_futura": "No pot ser una data futura: fes el canvi el mateix dia que comenci.",
         "codigo_postal_invalido": "El codi postal ha de tenir 5 xifres",
         "zip_sin_facturas": "El ZIP no té cap factura que es pugui llegir (només es llegeixen els PDF de la Comercializadora Regulada, Gas & Power).",
+        "csv_sin_facturas": "El CSV no té cap factura real que es pugui llegir. Ha de ser el que exporta la integració; les estimades i calculades no s'importen.",
         "antes_de_factura_real": "Ja hi ha una factura real que acaba després d'aquesta data: el període en curs no pot començar abans de la fi d'aquesta factura.",
         "obligatorio": "Aquest camp és obligatori.",
         "fin_factura_futura": "L'última factura no pot acabar després d'avui: revisa la data.",
@@ -708,6 +715,7 @@
         "rango_umbral": "Ha d'estar entre 0 i 5000 € l'any.",
         "rango_kwh": "Ha d'estar entre 0 i 100000 kWh.",
         "rango_total": "Ha d'estar entre 0 i 100000 €.",
+        "rango_conservar": "Ha d'estar entre 13 i 120.",
         "codigo_postal_requerido": "Per comparar tarifes o comprovar les factures amb la CNMC cal el codi postal.",
         "nombre_en_uso": "Ja hi ha un subministrament amb aquest nom: tria'n un altre perquè no es barregin els seus costos al tauler d'Energia.",
         "credenciales": "Usuari o contrasenya de Datadis incorrectes.",
@@ -915,7 +923,7 @@
     },
     "leer_facturas": {
       "name": "Llegir factures",
-      "description": "Llegeix els PDF de factura pujats (o un ZIP amb diversos) amb el mateix lector que «Factura real» i en retorna les dades per revisar-les, sense introduir res. Només es llegeixen les factures de la Comercializadora Regulada, Gas & Power (Naturgy).",
+      "description": "Llegeix els PDF de factura pujats (o ZIP amb diversos, o el CSV exportat) amb el mateix lector que «Factura real» i en retorna les dades per revisar-les, sense introduir res. Dels PDF, només es llegeixen les factures de la Comercializadora Regulada, Gas & Power (Naturgy).",
       "fields": {
         "suministro": {
           "name": "Subministrament",
@@ -923,7 +931,17 @@
         },
         "archivos": {
           "name": "Fitxers",
-          "description": "Identificadors dels fitxers pujats a Home Assistant (PDF o ZIP), fins a 12."
+          "description": "Ids dels fitxers pujats a Home Assistant (PDF, ZIP o CSV), fins a 12."
+        }
+      }
+    },
+    "exportar_facturas": {
+      "name": "Exporta factures",
+      "description": "Retorna les factures desades d'un subministrament en Excel (en base64) i en CSV, fila a fila i resumides per any. No inclou dades personals ni canvia cap factura.",
+      "fields": {
+        "suministro": {
+          "name": "Subministrament",
+          "description": "El subministrament de les factures."
         }
       }
     },

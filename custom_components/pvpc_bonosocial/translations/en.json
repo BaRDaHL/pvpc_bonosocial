@@ -399,8 +399,8 @@
       "description": "In {total} hours with published prices, the energy toll + charge applied by ESIOS does not match any value in the integration table (version {version}): tolls or charges have changed. Meanwhile, the bill is calculated with the old values and the period of those hours comes from the calendar. Update PVPC + Bono Social from the Marketplace (formerly HACS); if you already have the latest version, please open an issue. Latest hours: {horas}."
     },
     "tarifas_por_revisar": {
-      "title": "Regulated values of {anio} possibly outdated",
-      "description": "Since {desde}, some values used by the bill (access tolls, charges, social bonus financing or discount) may have changed by regulation, and the integration table (version {version}) does not include the new ones yet. Meanwhile, the bill is calculated with the last known values, except those shown as provisional. Concepts: {conceptos}. Update PVPC + Bono Social from the Marketplace (formerly HACS); this notice disappears once the table is up to date."
+      "title": "An official value for the bill is missing",
+      "description": "This version does not have the official value from {desde} for: {conceptos}. Meanwhile the last known one is used, or the provisional one shown. You do not need to do anything: once it is published, it will come in a PVPC + Bono Social update. If there is already one in the Marketplace (formerly HACS), install it and this notice will go away."
     },
     "importar_pvpc_next": {
       "title": "Import the PVPC Next entities",
@@ -586,7 +586,8 @@
             "comparador_envio": "When to send it",
             "comparador_umbral_eur": "Minimum saving to send it (€/year)",
             "comparador_formato": "Message format",
-            "factura_en_curso": "Current bill"
+            "factura_en_curso": "Current bill",
+            "conservar_facturas": "Months of bills to keep"
           },
           "data_description": {
             "arrastre_inicial_kwh": "The discounted kWh left over in the last 12 months that you have not used yet. If you do not know, leave 0: it is corrected when bills are reconciled.",
@@ -599,8 +600,13 @@
             "fin_ultima_factura": "End of the last bill: it is the start of the current period. When reconfiguring, the one in force is suggested; if you change it, the current period starts on that day (also backwards) and the later estimated periods are recalculated.",
             "dias_hasta_emision": "Between 0 and 30 days.",
             "alquiler_contador_eur_mes": "Between €0 and €5.",
-            "factura_en_curso": "While the source has not published the last hours (Datadis takes 1 to 5 days): estimate them from your consumption of the last weeks (provisional figures, marked with ≈) or show only what has been received (\"data until …\"). The forecast always estimates them, and the remaining discounted kWh count them as used."
+            "factura_en_curso": "While the source has not published the last hours (Datadis takes 1 to 5 days): estimate them from your consumption of the last weeks (provisional figures, marked with ≈) or show only what has been received (\"data until …\"). The forecast always estimates them, and the remaining discounted kWh count them as used.",
+            "conservar_facturas": "Between 13 and 120. Bills beyond the last 13 are only kept for exporting and for the yearly summary: calculations always use the last 13. If you lower it and there are bills to spare, you are warned before they are deleted."
           }
+        },
+        "recorte_facturas": {
+          "title": "Bills will be deleted",
+          "description": "With that setting, the {n} oldest bills will be deleted (from {desde} to {hasta}). To keep a copy, close this window and export them from the card first. Press Submit to delete them and save the change."
         },
         "comprobacion": {
           "title": "Shelly EM check (optional)",
@@ -613,9 +619,9 @@
         },
         "factura_real": {
           "title": "Actual bill",
-          "description": "Upload the bill PDF to read its data automatically, or a **ZIP with several bills** to enter them all at once (only bills from Comercializadora Regulada, Gas & Power, Naturgy). You can also leave it empty and type the data in the next step.",
+          "description": "Upload the bill PDF to read its data automatically, or a **ZIP with several bills** to enter them all at once (only bills from Comercializadora Regulada, Gas & Power, Naturgy). You can also leave it empty and type the data in the next step. The **CSV exported** from the card also works: only actual bills are entered.",
           "data": {
-            "pdf": "Bill PDF (or ZIP with several)"
+            "pdf": "Bill PDF (or ZIP with several, or exported CSV)"
           }
         },
         "factura_datos": {
@@ -647,12 +653,12 @@
           }
         },
         "factura_lote": {
-          "title": "Bills in the ZIP",
+          "title": "Bills read",
           "description": "{n} bills were read:\n\n{lista}{descartadas}\n\nPress Submit to enter them all. A bill that overlaps one already entered replaces it."
         },
         "factura_hecha": {
           "title": "Bill entered",
-          "description": "Bill from {inicio} to {fin} entered. Add another one?",
+          "description": "Bill from {inicio} to {fin} entered. Add another one?{aviso}",
           "menu_options": {
             "factura_real": "Add another bill",
             "terminar": "Finish"
@@ -688,7 +694,7 @@
         "fuente_no_encontrada": "That entity does not exist or has no state yet.",
         "fuente_no_energia": "The sensor must be an energy sensor (kWh, Wh or MWh) with state_class total or total_increasing.",
         "pdf_no_reconocido": "The PDF is not recognised. Only bills from Comercializadora Regulada, Gas & Power (Naturgy) can be read; for others, leave the file empty and enter the data by hand.",
-        "demasiado_grande": "The file is too large: at most 4 MiB per PDF, and a ZIP of up to 50 MiB with 12 PDFs.",
+        "demasiado_grande": "The file is too large: at most 4 MiB per PDF, 1 MiB per CSV and a ZIP of up to 50 MiB with 12 PDFs.",
         "pdf_no_subido": "The uploaded file could not be read. Upload it again.",
         "es_abono": "This is a credit note (corrective bill with a negative amount). Upload the bill that replaces it.",
         "factura_futura": "The bill cannot end after today: check the end date.",
@@ -696,6 +702,7 @@
         "fecha_futura": "It cannot be a future date: make the change on the day it starts.",
         "codigo_postal_invalido": "The postal code must have 5 digits",
         "zip_sin_facturas": "The ZIP has no readable bill (only PDFs from Comercializadora Regulada, Gas & Power are read).",
+        "csv_sin_facturas": "The CSV has no actual bill that can be read. It has to be the one exported by the integration; estimated and calculated bills are not imported.",
         "antes_de_factura_real": "There is already a real bill ending after that date: the current period cannot start before that bill ends.",
         "obligatorio": "This field is required.",
         "fin_factura_futura": "The last bill cannot end after today: check the date.",
@@ -708,6 +715,7 @@
         "rango_umbral": "Must be between €0 and €5000 per year.",
         "rango_kwh": "Must be between 0 and 100000 kWh.",
         "rango_total": "Must be between €0 and €100000.",
+        "rango_conservar": "It must be between 13 and 120.",
         "codigo_postal_requerido": "The postal code is needed to compare tariffs or check bills with the CNMC.",
         "nombre_en_uso": "There is already a supply with that name: choose another so their costs are not mixed in the Energy dashboard.",
         "credenciales": "Wrong Datadis user or password.",
@@ -915,7 +923,7 @@
     },
     "leer_facturas": {
       "name": "Read bills",
-      "description": "Reads the uploaded bill PDFs (or ZIPs with several) with the same reader as «Actual bill» and returns their data for review, without entering anything. Only bills from Comercializadora Regulada, Gas & Power (Naturgy) are read.",
+      "description": "Reads the uploaded bill PDFs (or ZIPs with several, or the exported CSV) with the same reader as “Actual bill” and returns their data for review, without entering anything. As for PDFs, only bills from Comercializadora Regulada, Gas & Power (Naturgy) can be read.",
       "fields": {
         "suministro": {
           "name": "Supply",
@@ -923,7 +931,17 @@
         },
         "archivos": {
           "name": "Files",
-          "description": "Ids of the files uploaded to Home Assistant (PDF or ZIP), up to 12."
+          "description": "Ids of the files uploaded to Home Assistant (PDF, ZIP or CSV), up to 12."
+        }
+      }
+    },
+    "exportar_facturas": {
+      "name": "Export bills",
+      "description": "Returns the stored bills of a supply as an Excel file (in base64) and as CSV, row by row and summed up by year. It includes no personal data and changes no bill.",
+      "fields": {
+        "suministro": {
+          "name": "Supply",
+          "description": "The supply of the bills."
         }
       }
     },

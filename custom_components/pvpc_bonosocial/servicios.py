@@ -1,8 +1,11 @@
-"""Servicios: `conciliar_factura` y `leer_facturas` (F4), `enviar_resumen` (F5) y `comparar_tarifas` (F8)."""
+"""Servicios: `conciliar_factura`, `leer_facturas` y `exportar_facturas` (F4), `enviar_resumen` (F5) y
+`comparar_tarifas` (F8)."""
 
 from __future__ import annotations
 
+import base64
 import logging
+from datetime import date
 from decimal import Decimal
 
 import voluptuous as vol
@@ -13,6 +16,8 @@ from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.util import dt as dt_util
 
 from .const import CONF_DESTINO, DOMAIN, SUBENTRY_RESUMEN
+from .excel import libro_excel
+from .exportacion import resumen_anual, texto_csv
 from .idiomas import error, idioma
 from .prices.aiopvpc.const import REFERENCE_TZ
 from .validacion import MAX_KWH_FACTURA, MAX_TOTAL_FACTURA, errores_factura
@@ -50,7 +55,7 @@ def _subentrada_de(hass: HomeAssistant, device_id: str, atributo: str):
     raise error(hass, "no_es_suministro")
 
 
-async def _async_conciliar(call: ServiceCall) -> None:
+async def _async_conciliar(call: ServiceCall) -> ServiceResponse:
     from .facturacion import FacturaFutura
 
     d = call.data
@@ -61,7 +66,7 @@ async def _async_conciliar(call: ServiceCall) -> None:
     if not 0 < (d["fin"] - d["inicio"]).days <= 62:
         raise error(call.hass, "periodo_factura_no_valido")
     try:
-        await facturacion.async_conciliar(
+        guardada = await facturacion.async_conciliar(
             inicio=d["inicio"],
             fin=d["fin"],
             emision=d.get("emision"),
@@ -74,6 +79,12 @@ async def _async_conciliar(call: ServiceCall) -> None:
         raise error(call.hass, "factura_futura") from exc
     except ValueError as exc:
         raise error(call.hass, "factura_no_guardada", error=str(exc)) from exc
+    if not call.return_response:
+        return None
+    from .flujo_suministro import aviso_no_caben
+
+    aviso = None if guardada else aviso_no_caben(1, facturacion.conservar, idioma(call.hass.config.language))
+    return {"guardada": guardada, "aviso": aviso}
 
 
 SERVICIO_LEER = "leer_facturas"
@@ -93,12 +104,13 @@ async def _async_leer_facturas(call: ServiceCall) -> ServiceResponse:
     Devuelve las facturas con los campos de `conciliar_factura` y las que se quedan fuera con el
     motivo del lote ZIP. Como en el lote, se apartan las que el motor rechazaría al introducirlas.
     """
-    from .flujo_suministro import MOTIVOS_ZIP, _leer_subida, campos_factura
+    from .flujo_suministro import MOTIVOS_ZIP, _leer_subida, aviso_no_caben, campos_factura
 
     hass = call.hass
-    _subentrada_de(hass, call.data["suministro"], "suministros")
+    facturacion = _subentrada_de(hass, call.data["suministro"], "suministros")
     hoy = dt_util.now(REFERENCE_TZ).date()
-    motivos = MOTIVOS_ZIP[idioma(hass.config.language)]
+    lengua = idioma(hass.config.language)
+    motivos = MOTIVOS_ZIP[lengua]
     facturas: list[dict] = []
     rechazadas: list[dict] = []
     for archivo in call.data["archivos"]:
@@ -113,7 +125,34 @@ async def _async_leer_facturas(call: ServiceCall) -> ServiceResponse:
     for r in rechazadas:
         r["texto"] = motivos.get(r["motivo"], r["motivo"])
     facturas.sort(key=lambda f: f["inicio"])
-    return {"facturas": facturas, "rechazadas": rechazadas}
+    n = facturacion.no_caben(
+        [(date.fromisoformat(f["inicio"]), date.fromisoformat(f["fin"])) for f in facturas]
+    )
+    aviso = aviso_no_caben(n, facturacion.conservar, lengua) if n else None
+    return {"facturas": facturas, "rechazadas": rechazadas, "aviso": aviso}
+
+
+SERVICIO_EXPORTAR = "exportar_facturas"
+ESQUEMA_EXPORTAR = vol.Schema({vol.Required("suministro"): cv.string})
+
+
+async def _async_exportar(call: ServiceCall) -> ServiceResponse:
+    """Los periodos guardados en Excel (base64) y en CSV, y resumidos por año. No cambia ninguna factura."""
+    facturacion = _subentrada_de(call.hass, call.data["suministro"], "suministros")
+    filas = await facturacion.async_exportar()
+    lengua = idioma(call.hass.config.language)
+    resumen = resumen_anual(filas)
+    bono = facturacion.con_bono_alguna_vez()
+    excel = await call.hass.async_add_executor_job(libro_excel, filas, resumen, lengua, bono)
+    return {
+        # Sin extensión. Tampoco lleva el nombre del suministro: el fichero acaba compartiéndose.
+        "archivo": f"pvpc_{dt_util.now(REFERENCE_TZ).date().isoformat()}",
+        "xlsx": base64.b64encode(excel).decode(),
+        "csv": texto_csv(filas, lengua),
+        "facturas": filas,
+        "resumen": resumen,
+        "bono": bono,
+    }
 
 
 SERVICIO_RESUMEN = "enviar_resumen"
@@ -230,7 +269,22 @@ def registrar(hass: HomeAssistant) -> None:
         schema=ESQUEMA_COMPARAR,
         supports_response=SupportsResponse.OPTIONAL,
     )
-    async_register_admin_service(hass, DOMAIN, SERVICIO_CONCILIAR, _async_conciliar, schema=ESQUEMA_CONCILIAR)
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        SERVICIO_CONCILIAR,
+        _async_conciliar,
+        schema=ESQUEMA_CONCILIAR,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
+    async_register_admin_service(
+        hass,
+        DOMAIN,
+        SERVICIO_EXPORTAR,
+        _async_exportar,
+        schema=ESQUEMA_EXPORTAR,
+        supports_response=SupportsResponse.ONLY,
+    )
     # Lee lo subido para la tarjeta («Subir factura»), que luego concilia con conciliar_factura.
     async_register_admin_service(
         hass,

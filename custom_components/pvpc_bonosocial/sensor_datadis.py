@@ -13,7 +13,9 @@ from homeassistant.util import slugify
 
 from .const import DOMAIN, PREFIJO_ENTIDADES, SUBENTRY_DATADIS
 from .cuenta_datadis import CuentaDatadis
+from .fallos import texto_fallo
 from .helpers import primera_subentrada
+from .idiomas import idioma
 
 ESTADOS = [
     "ok",
@@ -57,7 +59,13 @@ class EstadoDatadis(CoordinatorEntity[CuentaDatadis], SensorEntity):
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        return {k: v for k, v in (self.coordinator.data or {}).items() if k != "estado"}
+        datos = {k: v for k, v in (self.coordinator.data or {}).items() if k != "estado"}
+        lengua = idioma(self.coordinator.hass.config.language)
+        if datos.get("detalle_error"):
+            datos["detalle_error"] = texto_fallo(datos["detalle_error"], lengua)
+        if (historico := datos.get("historico")) and historico.get("detalle"):
+            datos["historico"] = {**historico, "detalle": texto_fallo(historico["detalle"], lengua)}
+        return datos
 
 
 def entidades_de(entry: ConfigEntry, cuentas: dict[str, CuentaDatadis]):

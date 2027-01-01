@@ -86,6 +86,20 @@ const casos = [
   { nombre: "historico_ingles", ancho: 1100, q: "historico=1&idioma=en", precio: "0.120", textos: [], historico: "en" },
   { nombre: "subir_factura", ancho: 1100, q: "subir=1", precio: "0,120", textos: [], subir: true },
   { nombre: "subir_factura_movil", ancho: 360, q: "subir=1", precio: "0,120", textos: [], subir: true },
+  { nombre: "subir_csv", ancho: 1100, q: "subir=1&no_caben=1", precio: "0,120", textos: [], subirCsv: true },
+  // «Exportar»: resumen por año y descarga del Excel y del CSV.
+  { nombre: "exportar", ancho: 1100, q: "subir=1", precio: "0,120", textos: [], exportar: "bono" },
+  { nombre: "exportar_movil", ancho: 360, q: "subir=1", precio: "0,120", textos: [], exportar: "bono" },
+  { nombre: "exportar_sin_bono", ancho: 500, q: "subir=1&bono=no", precio: "0,120", textos: [], exportar: "sin_bono" },
+  { nombre: "exportar_vacio", ancho: 500, q: "subir=vacio", precio: "0,120", textos: [], exportar: "vacio" },
+  ...["en", "ca", "gl", "eu"].map((idioma) => ({
+    nombre: `exportar_${idioma}`,
+    ancho: 360,
+    q: `subir=1&idioma=${idioma}`,
+    precio: idioma === "en" ? "0.120" : "0,120",
+    textos: [],
+    exportar: idioma,
+  })),
   // 12 facturas: las etiquetas de mes no se pisan (en catalán y gallego salía «nov. del 25»).
   ...["es", "en", "ca", "gl", "eu"].map((idioma) => ({
     nombre: `meses_${idioma}`,
@@ -352,7 +366,7 @@ for (const c of casos) {
       const d = document.querySelector("pvpc-bono-social-card").shadowRoot.querySelector("dialog.ventana pvpc-bono-social-card");
       return [...d.shadowRoot.querySelectorAll(".comparar button")].map((b) => b.className);
     });
-    const esperados = c.historico === "datos" ? ["btn-subir", "btn-comparar", "btn-historico"] : ["btn-comparar", "btn-historico"];
+    const esperados = c.historico === "datos" ? ["btn-subir", "btn-exportar", "btn-comparar", "btn-historico"] : ["btn-comparar", "btn-historico"];
     if (JSON.stringify(botones) !== JSON.stringify(esperados)) mal.push(`botones ${JSON.stringify(botones)}`);
     await pag.locator(`${dentro} >> button.btn-historico`).click();
     await pag.waitForTimeout(200);
@@ -404,6 +418,66 @@ for (const c of casos) {
       if ((await pag.locator("dialog.ventana .anexo.historico").count()) || !(await pag.locator("dialog.ventana .anexo.subida").count()))
         mal.push("subir no cierra el histórico");
     }
+  }
+  if (c.subirCsv) {
+    // El CSV exportado también se puede elegir, y se avisa de las que no caben antes de guardar.
+    await pag.locator("pvpc-bono-social-card >> button.abrir").first().click();
+    await pag.locator("dialog.ventana pvpc-bono-social-card >> button.btn-subir").click();
+    const entrada = pag.locator("dialog.ventana .anexo input.sub-archivos");
+    if (!(await entrada.getAttribute("accept")).includes(".csv")) mal.push("el selector no admite CSV");
+    await entrada.setInputFiles([{ name: "pvpc.csv", mimeType: "text/csv", buffer: Buffer.from("Inicio;Fin") }]);
+    await pag.locator("dialog.ventana .anexo .sub-factura").nth(1).waitFor();
+    if (!(await pag.locator("dialog.ventana .anexo .sub-aviso").innerText()).includes("2 facturas no se guardarán")) mal.push("sin el aviso de las que no caben");
+    // La que no cabe se queda en el panel con su motivo; la otra entra.
+    const anexo = pag.locator("dialog.ventana .anexo");
+    await anexo.locator(".anexo-pie button.btn-subir").click();
+    await anexo.locator(".anexo-aviso.hecho").waitFor();
+    const quedan = await anexo.locator(".sub-factura").allInnerTexts();
+    if (quedan.length !== 1 || !quedan[0].includes("febrero.pdf") || !quedan[0].includes("no se guardará")) mal.push(`tras guardar quedan ${JSON.stringify(quedan)}`);
+    if (!(await anexo.innerText()).includes("Factura introducida")) mal.push("cuenta como introducida la que no cabe");
+  }
+  if (c.exportar) {
+    // Ventana → «Exportar» → resumen por año → descargar el Excel y el CSV (este, con la marca UTF-8).
+    await pag.locator("pvpc-bono-social-card >> button.abrir").first().click();
+    await pag.locator("dialog.ventana pvpc-bono-social-card >> button.btn-exportar").click();
+    const panel = pag.locator("dialog.ventana .anexo.exportacion");
+    await panel.locator(c.exportar === "vacio" ? ".anexo-aviso" : ".anexo-fila").first().waitFor();
+    const texto = await panel.innerText();
+    const llamadas = await pag.evaluate(() => window.llamadas);
+    if (JSON.stringify(llamadas) !== JSON.stringify([["exportar_facturas", { suministro: "d1" }]])) mal.push(`exportar ${JSON.stringify(llamadas)}`);
+    const esperados = {
+      bono: ["2026", "421,35 €", "3 facturas (3 reales) · 1310 kWh", "Ahorro estimado con el bono: 168,20 €", "402,75 € (9 de 12 facturas)", "1 factura (1 real)", "sin dato", "es una estimación"],
+      sin_bono: ["1384,40 €", "12 facturas (10 reales)"],
+      vacio: ["Aún no hay facturas guardadas"],
+      en: ["12 bills (10 actual)", "(9 of 12 bills)", "no data"],
+      ca: ["12 factures (10 reals)", "sense dada"],
+      gl: ["12 facturas (10 reais)", "sen dato"],
+      eu: ["12 faktura (benetakoak: 10)", "daturik gabe"],
+    }[c.exportar];
+    for (const t of esperados) if (!texto.includes(t)) mal.push(`exportación sin «${t}»: ${texto}`);
+    if (c.exportar === "sin_bono" && /ahorro/i.test(texto)) mal.push("habla del ahorro sin haber bono");
+    if (c.exportar === "vacio") {
+      if (await panel.locator("button.descargar").count()) mal.push("deja descargar sin facturas");
+    } else {
+      const bajar = async (boton) => {
+        const [descarga] = await Promise.all([pag.waitForEvent("download"), panel.locator(boton).click()]);
+        const trozos = [];
+        for await (const t of await descarga.createReadStream()) trozos.push(t);
+        return [descarga.suggestedFilename(), Buffer.concat(trozos)];
+      };
+      const [libro, bytesLibro] = await bajar("button.excel");
+      if (libro !== "pvpc_2026-04-14.xlsx") mal.push(`archivo ${libro}`);
+      if (bytesLibro.toString("hex") !== "504b0304ff00") mal.push("el Excel no llega byte a byte");
+      const [archivo, bytes] = await bajar("button.csv");
+      if (archivo !== "pvpc_2026-04-14.csv") mal.push(`archivo ${archivo}`);
+      if (bytes.subarray(0, 3).toString("hex") !== "efbbbf") mal.push("el CSV no lleva la marca UTF-8");
+      if (!bytes.toString("utf8").includes("Total (€)\r\n2026-02-12;2026-03-12;150,00")) mal.push("el CSV no es el del servicio");
+      const ancho = await pag.evaluate(() => document.documentElement.scrollWidth);
+      if (ancho > c.ancho) mal.push(`la exportación se sale de la pantalla (${ancho} px)`);
+    }
+    // Un panel a la vez.
+    await pag.locator("dialog.ventana pvpc-bono-social-card >> button.btn-subir").click();
+    if ((await pag.locator("dialog.ventana .anexo").count()) !== 1 || (await panel.count())) mal.push("subir no cierra la exportación");
   }
   if (c.subir) {
     // Ventana → «Subir factura» → dos archivos (un PDF y un ZIP) → revisar → guardar las dos.

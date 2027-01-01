@@ -93,6 +93,10 @@ CONF_FUENTE_OFICIAL = "fuente_oficial"
 # Con «datadis» o «ambos»: subentrada de la cuenta de Datadis de la que sale la curva.
 CONF_DATADIS_CUENTA = "cuenta_datadis"
 # Factura en curso con horas que la fuente aún no ha publicado: estimarlas o enseñar solo lo recibido.
+# Cuántos periodos cerrados se guardan (uno por mes, más o menos). Los cálculos usan siempre los 13 últimos.
+CONF_CONSERVAR = "conservar_facturas"
+MIN_CONSERVAR = 13
+MAX_CONSERVAR = 120
 CONF_FACTURA_EN_CURSO = "factura_en_curso"
 MODOS_EN_CURSO = ("estimar", "recibido")
 DEFAULT_EN_CURSO = "estimar"

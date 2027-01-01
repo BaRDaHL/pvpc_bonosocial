@@ -60,6 +60,7 @@ from .const import (
     CONF_COMPARADOR_UMBRAL,
     CONF_COMPARAR_FIN_MES,
     CONF_COMPARAR_MENSUAL,
+    CONF_CONSERVAR,
     CONF_CONTRATOS_ANTERIORES,
     CONF_DATADIS_CLAVE,
     CONF_DATADIS_CUENTA,
@@ -89,6 +90,8 @@ from .const import (
     FUENTE_ESTADISTICA,
     FUENTE_NINGUNA,
     FUENTE_SENSOR,
+    MAX_CONSERVAR,
+    MIN_CONSERVAR,
     MODOS_EN_CURSO,
     SUBENTRY_DATADIS,
     SUBENTRY_SUMINISTRO,
@@ -97,6 +100,7 @@ from .const import (
 from .cuenta_datadis import estadistica_de
 from .engine import LIMITES_ANUALES_KWH, Bono
 from .estadistica import id_estadistica
+from .exportacion import MAX_BYTES_CSV, CsvNoReconocido, leer_csv
 from .factura_pdf import DatosFactura, FacturaNoReconocida, leer_factura
 from .facturacion import FacturaFutura
 from .flujo_datadis import async_probar, cups_configurados, datos_cuenta
@@ -125,6 +129,7 @@ _RANGOS_FACTURA = {
     CONF_ARRASTRE_INICIAL: NumeroConAviso("rango_arrastre", min=0, max=5000, step=1),
     CONF_ALQUILER: NumeroConAviso("rango_alquiler", min=0, max=5, step=0.01, unit_of_measurement="€"),
     CONF_COMPARADOR_UMBRAL: NumeroConAviso("rango_umbral", min=0, max=5000, step=1, unit_of_measurement="€"),
+    CONF_CONSERVAR: NumeroConAviso("rango_conservar", min=MIN_CONSERVAR, max=MAX_CONSERVAR, step=1),
 }
 _KWH_FACTURA = NumeroConAviso("rango_kwh", min=0, max=MAX_KWH_FACTURA, step=1, unit_of_measurement="kWh")
 _RANGOS_FACTURA_REAL = {
@@ -203,6 +208,9 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         self._leida: DatosFactura | None = None
         self._lote: Subida | None = None
         self._hecha: tuple[date, date] | None = None
+        self._hecha_guardada = True
+        # Lo tecleado en «Factura» mientras se confirma que se borren las facturas más antiguas.
+        self._por_confirmar: dict[str, Any] | None = None
         # Cuenta de Datadis nueva que se crea con el suministro (título, datos) y lo que hace falta
         # para elegir el CUPS si la cuenta tiene varios.
         self._cuenta_nueva: tuple[str, dict[str, Any]] | None = None
@@ -550,6 +558,13 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
             if error := self._validar_fin_ultima_factura(user_input.get(CONF_FIN_ULTIMA_FACTURA)):
                 errores[CONF_FIN_ULTIMA_FACTURA] = error
         if user_input is not None and not errores:
+            conservar = int(user_input.get(CONF_CONSERVAR) or MIN_CONSERVAR)
+            if self._facturacion() is None and conservar < (self._datos.get(CONF_CONSERVAR) or MIN_CONSERVAR):
+                # Sin cargar no se sabe qué facturas se borrarían: no se baja a ciegas.
+                return self.async_abort(reason="no_cargada")
+            if user_input is not self._por_confirmar and self._recorte(user_input):
+                self._por_confirmar = user_input
+                return await self.async_step_recorte_facturas()
             fin = user_input.get(CONF_FIN_ULTIMA_FACTURA)
             self._datos.update(
                 {
@@ -571,6 +586,8 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
             en_curso = user_input.get(CONF_FACTURA_EN_CURSO, DEFAULT_EN_CURSO)
             if en_curso != DEFAULT_EN_CURSO or CONF_FACTURA_EN_CURSO in self._datos:
                 self._datos[CONF_FACTURA_EN_CURSO] = en_curso
+            if conservar != MIN_CONSERVAR or CONF_CONSERVAR in self._datos:
+                self._datos[CONF_CONSERVAR] = conservar
             self._datos.setdefault(CONF_IDS_HEREDADOS, {})
             self._crear_cuenta_nueva()
             if self._reconfigurando:
@@ -632,6 +649,9 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
                 vol.Optional(
                     CONF_COMPARADOR_FORMATO, default=actual.get(CONF_COMPARADOR_FORMATO, "completo")
                 ): _select(FORMATOS_COMPARADOR, CONF_COMPARADOR_FORMATO),
+                vol.Optional(
+                    CONF_CONSERVAR, default=int(actual.get(CONF_CONSERVAR) or MIN_CONSERVAR)
+                ): _RANGOS_FACTURA[CONF_CONSERVAR],
             }
         )
         if self._datos.get(CONF_TIPO_FUENTE) != FUENTE_NINGUNA:
@@ -644,6 +664,30 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
                 }
             )
         return self.async_show_form(step_id="factura", data_schema=esquema, errors=errores)
+
+    def _recorte(self, user_input: dict[str, Any]) -> list[dict[str, Any]]:
+        """Las facturas guardadas que se borrarían con el nuevo «Meses de facturas que se conservan»."""
+        facturacion = self._facturacion()
+        if facturacion is None:
+            return []
+        return facturacion.recorte(int(user_input.get(CONF_CONSERVAR) or MIN_CONSERVAR))
+
+    async def async_step_recorte_facturas(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Conservar menos borra las más antiguas: se dice cuáles y se confirma antes de guardar."""
+        if user_input is not None:
+            return await self.async_step_factura(self._por_confirmar)
+        sobran = self._recorte(self._por_confirmar)
+        return self.async_show_form(
+            step_id="recorte_facturas",
+            data_schema=vol.Schema({}),
+            description_placeholders={
+                "n": str(len(sobran)),
+                "desde": _dma(date.fromisoformat(sobran[0]["inicio"])),
+                "hasta": _dma(date.fromisoformat(sobran[-1]["fin"])),
+            },
+        )
 
     # --- factura real (conciliación) -------------------------------------------------
 
@@ -692,7 +736,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
                 if leidas.zip:
                     leidas.apartar_no_validas(dt_util.now(REFERENCE_TZ).date())
                     if not leidas.buenas:
-                        errores["pdf"] = "zip_sin_facturas"
+                        errores["pdf"] = "csv_sin_facturas" if leidas.csv else "zip_sin_facturas"
                     else:
                         self._lote = leidas
                         return await self.async_step_factura_lote()
@@ -704,7 +748,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         esquema = vol.Schema(
             {
                 vol.Optional("pdf"): FileSelector(
-                    FileSelectorConfig(accept=".pdf,.zip,application/pdf,application/zip")
+                    FileSelectorConfig(accept=".pdf,.zip,.csv,application/pdf,application/zip,text/csv")
                 )
             }
         )
@@ -763,7 +807,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         if errores := errores_factura(kwh, total, bonificados):
             return errores
         try:
-            await facturacion.async_conciliar(
+            self._hecha_guardada = await facturacion.async_conciliar(
                 inicio=inicio,
                 fin=fin,
                 emision=date.fromisoformat(emision) if emision else None,
@@ -784,7 +828,11 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         return self.async_show_menu(
             step_id="factura_hecha",
             menu_options=["factura_real", "terminar"],
-            description_placeholders={"inicio": _dma(inicio), "fin": _dma(fin)},
+            description_placeholders={
+                "inicio": _dma(inicio),
+                "fin": _dma(fin),
+                "aviso": "" if self._hecha_guardada else self._aviso_no_caben(1),
+            },
         )
 
     async def async_step_terminar(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
@@ -793,6 +841,12 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
             reason="factura_conciliada",
             description_placeholders={"inicio": inicio.isoformat(), "fin": fin.isoformat()},
         )
+
+    def _aviso_no_caben(self, n: int) -> str:
+        facturacion = self._facturacion()
+        if not n or facturacion is None:
+            return ""
+        return "\n\n⚠️ " + aviso_no_caben(n, facturacion.conservar, idioma(self.hass.config.language))
 
     async def async_step_factura_lote(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         """Varias facturas de un ZIP: se revisa la lista y se introducen todas de una vez."""
@@ -841,7 +895,8 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
             description_placeholders={
                 "n": str(len(buenas)),
                 "lista": "\n".join(lineas),
-                "descartadas": ("\n\n" + QUEDAN_FUERA[lengua] + "\n" + "\n".join(malas)) if malas else "",
+                "descartadas": (("\n\n" + QUEDAN_FUERA[lengua] + "\n" + "\n".join(malas)) if malas else "")
+                + self._aviso_no_caben(facturacion.no_caben([(f.inicio, f.fin) for _, f in buenas])),
             },
         )
 
@@ -887,6 +942,9 @@ MOTIVOS_ZIP = {
         "periodo_no_valido": "el periodo no tiene entre 1 y 62 días",
         "datos_no_validos": "importe a cero o más kWh bonificados que consumidos",
         "pdf_no_subido": "no se ha podido leer el archivo subido (vuelve a subirlo)",
+        "csv_no_reconocido": "no es un CSV exportado por la integración",
+        "csv_filas": "hay filas que no se entienden (revisa fechas y números)",
+        "no_son_reales": "estimadas o calculadas: no se importan, la integración las vuelve a calcular",
     },
     "en": {
         "pdf_no_reconocido": "not recognised (only bills from Comercializadora Regulada, Gas & Power)",
@@ -898,6 +956,9 @@ MOTIVOS_ZIP = {
         "periodo_no_valido": "the period is not between 1 and 62 days",
         "datos_no_validos": "zero amount, or more discounted kWh than consumed",
         "pdf_no_subido": "the uploaded file could not be read (upload it again)",
+        "csv_no_reconocido": "not a CSV exported by the integration",
+        "csv_filas": "some rows cannot be read (check dates and numbers)",
+        "no_son_reales": "estimated or calculated: not imported, the integration works them out again",
     },
     "ca": {
         "pdf_no_reconocido": "no es reconeix (només factures de la Comercializadora Regulada, Gas & Power)",
@@ -909,6 +970,9 @@ MOTIVOS_ZIP = {
         "periodo_no_valido": "el període no té entre 1 i 62 dies",
         "datos_no_validos": "import a zero o més kWh bonificats que consumits",
         "pdf_no_subido": "no s'ha pogut llegir el fitxer pujat (torna'l a pujar)",
+        "csv_no_reconocido": "no és un CSV exportat per la integració",
+        "csv_filas": "hi ha files que no s'entenen (revisa dates i números)",
+        "no_son_reales": "estimades o calculades: no s'importen, la integració les torna a calcular",
     },
     "gl": {
         "pdf_no_reconocido": "non se recoñece (só facturas da Comercializadora Regulada, Gas & Power)",
@@ -920,6 +984,9 @@ MOTIVOS_ZIP = {
         "periodo_no_valido": "o período non ten entre 1 e 62 días",
         "datos_no_validos": "importe a cero ou máis kWh bonificados que consumidos",
         "pdf_no_subido": "non se puido ler o ficheiro subido (vólveo subir)",
+        "csv_no_reconocido": "non é un CSV exportado pola integración",
+        "csv_filas": "hai filas que non se entenden (revisa datas e números)",
+        "no_son_reales": "estimadas ou calculadas: non se importan, a integración vólveas calcular",
     },
     "eu": {
         "pdf_no_reconocido": "ez da ezagutzen (Comercializadora Regulada, Gas & Power-en fakturak soilik)",
@@ -931,6 +998,9 @@ MOTIVOS_ZIP = {
         "periodo_no_valido": "aldiak ez ditu 1 eta 62 egun artean",
         "datos_no_validos": "zenbatekoa zero da, edo kWh hobaridunak kontsumitutakoak baino gehiago dira",
         "pdf_no_subido": "ezin izan da igotako fitxategia irakurri (igo ezazu berriro)",
+        "csv_no_reconocido": "ez da integrazioak esportatutako CSV bat",
+        "csv_filas": "ulertzen ez diren errenkadak daude (berrikusi datak eta zenbakiak)",
+        "no_son_reales": "zenbatetsiak edo kalkulatuak: ez dira inportatzen, integrazioak berriz egiten ditu",
     },
 }
 # Encabezado de las facturas del ZIP que no entran (formulario del lote).
@@ -941,15 +1011,54 @@ QUEDAN_FUERA = {
     "gl": "Quedan fóra:",
     "eu": "Kanpoan geratzen dira:",
 }
+# Facturas más antiguas que las que se conservan: entrarían y se borrarían, así que se avisa antes.
+NO_CABEN = {
+    "es": (
+        "1 factura no se guardará: es más antigua que las {maximo} que se conservan. Para guardarla, sube "
+        "antes «Meses de facturas que se conservan» en las opciones del suministro.",
+        "{n} facturas no se guardarán: son más antiguas que las {maximo} que se conservan. Para "
+        "guardarlas, sube antes «Meses de facturas que se conservan» en las opciones del suministro.",
+    ),
+    "en": (
+        "1 bill will not be kept: it is older than the {maximo} that are kept. To keep it, first raise "
+        "“Months of bills to keep” in the supply options.",
+        "{n} bills will not be kept: they are older than the {maximo} that are kept. To keep them, first "
+        "raise “Months of bills to keep” in the supply options.",
+    ),
+    "ca": (
+        "1 factura no es desarà: és més antiga que les {maximo} que es conserven. Per desar-la, apuja "
+        "abans «Mesos de factures que es conserven» a les opcions del subministrament.",
+        "{n} factures no es desaran: són més antigues que les {maximo} que es conserven. Per desar-les, "
+        "apuja abans «Mesos de factures que es conserven» a les opcions del subministrament.",
+    ),
+    "gl": (
+        "1 factura non se gardará: é máis antiga ca as {maximo} que se conservan. Para gardala, sobe antes "
+        "«Meses de facturas que se conservan» nas opcións da subministración.",
+        "{n} facturas non se gardarán: son máis antigas ca as {maximo} que se conservan. Para gardalas, "
+        "sobe antes «Meses de facturas que se conservan» nas opcións da subministración.",
+    ),
+    "eu": (
+        "Faktura 1 ez da gordeko: gordetzen diren {maximo} fakturak baino zaharragoa da. Gordetzeko, igo "
+        "lehenik «Gordetzen diren faktura-hilabeteak» hornidura-puntuaren aukeretan.",
+        "{n} faktura ez dira gordeko: gordetzen diren {maximo} fakturak baino zaharragoak dira. "
+        "Gordetzeko, igo lehenik «Gordetzen diren faktura-hilabeteak» hornidura-puntuaren aukeretan.",
+    ),
+}
+
+
+def aviso_no_caben(n: int, maximo: int, lengua: str) -> str:
+    una, varias = NO_CABEN[lengua]
+    return (una if n == 1 else varias).format(n=n, maximo=maximo)
 
 
 @dataclass
 class Subida:
-    """Facturas leídas de lo subido: un PDF o un ZIP con varios."""
+    """Facturas leídas de lo subido: un PDF, un ZIP con varios o un CSV exportado (con varias)."""
 
-    zip: bool
+    zip: bool  # varias facturas a la vez (ZIP o CSV): se revisan en lista
     buenas: list[tuple[str, DatosFactura]] = field(default_factory=list)
     malas: list[tuple[str, str]] = field(default_factory=list)  # (archivo, motivo)
+    csv: bool = False
 
     def apartar_no_validas(self, hoy: date) -> None:
         """Aparta, con su motivo, las que el motor rechazaría al introducirlas (antes se
@@ -965,6 +1074,23 @@ class Subida:
                 continue
             self.buenas.remove((nombre, f))
             self.malas.append((nombre, motivo))
+
+    def leer_csv(self, nombre: str, contenido: bytes) -> None:
+        """Las facturas reales de un CSV exportado (cada una con su línea del fichero)."""
+        self.csv = True
+        try:
+            buenas, malas, no_reales = leer_csv(contenido)
+        except CsvNoReconocido as exc:
+            _LOGGER.info("CSV de facturas no reconocido (%s): %s", nombre, exc)
+            self.malas.append((nombre, "csv_no_reconocido"))
+            return
+        self.buenas += [(f"{nombre} · {n}", f) for n, f in buenas]
+        if malas:
+            self.malas.append(
+                (f"{nombre} · {', '.join(map(str, malas[:MAX_SOBRAN_NOMBRADOS]))}", "csv_filas")
+            )
+        if no_reales:
+            self.malas.append((f"{nombre} ({no_reales})", "no_son_reales"))
 
     def leer(self, nombre: str, contenido: bytes) -> None:
         try:
@@ -993,17 +1119,23 @@ def campos_factura(f: DatosFactura) -> dict[str, Any]:
 
 
 def _leer_subida(hass: Any, archivo: str) -> Subida:
-    """Lee el PDF (o el ZIP de PDF) subido con el selector de archivos, en el ejecutor."""
+    """Lee el PDF (o el ZIP de PDF, o el CSV exportado) subido con el selector de archivos, en el ejecutor."""
     from homeassistant.components.file_upload import process_uploaded_file
 
     with process_uploaded_file(hass, archivo) as ruta:
         nombre = Path(ruta).name
         with Path(ruta).open("rb") as f:
             es_zip = f.read(2) == b"PK"
-            if os.fstat(f.fileno()).st_size > (MAX_BYTES_ZIP if es_zip else MAX_BYTES_PDF):
+            es_csv = not es_zip and nombre.lower().endswith(".csv")
+            maximo = MAX_BYTES_ZIP if es_zip else MAX_BYTES_CSV if es_csv else MAX_BYTES_PDF
+            if os.fstat(f.fileno()).st_size > maximo:
                 return Subida(zip=False, malas=[(nombre, "demasiado_grande")])
             f.seek(0)
             contenido = f.read()
+    if es_csv:
+        subida = Subida(zip=True)
+        subida.leer_csv(nombre, contenido)
+        return subida
     if not es_zip:
         subida = Subida(zip=False)
         subida.leer(nombre, contenido)

@@ -88,7 +88,7 @@ Si la fuente deja de dar datos (un día con medidor, una semana con Datadis), sa
 
 ### En la tarjeta
 
-Al pulsar el icono se abre la tarjeta completa con tres botones: **Subir factura** (un PDF, varios o un ZIP, o a mano; revisas los datos antes de guardar), **Comparar tarifas** e **Histórico** (las 3 mejores ofertas de cada mes). Si quieres un mes en el histórico aunque no compares, marca **Completar el histórico de comparativas a fin de mes** en el paso *Factura* del suministro.
+Al pulsar el icono se abre la tarjeta completa con cuatro botones: **Subir factura** (un PDF, varios o un ZIP, o a mano; revisas los datos antes de guardar), **Exportar** (tus facturas en Excel o CSV y un resumen por año), **Comparar tarifas** e **Histórico** (las 3 mejores ofertas de cada mes). Si quieres un mes en el histórico aunque no compares, marca **Completar el histórico de comparativas a fin de mes** en el paso *Factura* del suministro.
 
 ### Documentación
 
@@ -172,7 +172,7 @@ If the source stops sending data (a day with a meter, a week with Datadis), a Re
 
 ### In the card
 
-Tap the icon to open the full card with three buttons: **Upload bill** (a PDF, several or a ZIP, or by hand; you check the data before saving), **Compare tariffs** and **History** (the top 3 offers of each month). To get a month in the history even if you do not compare, tick **Complete the comparison history at month end** in the supply *Bill* step.
+Tap the icon to open the full card with four buttons: **Upload bill** (a PDF, several or a ZIP, or by hand; you check the data before saving), **Export** (your bills as Excel or CSV and a summary by year), **Compare tariffs** and **History** (the top 3 offers of each month). To get a month in the history even if you do not compare, tick **Complete the comparison history at month end** in the supply *Bill* step.
 
 ### Documentation
 

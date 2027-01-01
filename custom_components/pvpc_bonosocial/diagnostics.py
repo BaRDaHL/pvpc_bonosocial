@@ -48,6 +48,7 @@ from .const import (
     CONF_COMPARADOR_UMBRAL,
     CONF_COMPARAR_FIN_MES,
     CONF_COMPARAR_MENSUAL,
+    CONF_CONSERVAR,
     CONF_CONTRATOS_ANTERIORES,
     CONF_DATADIS_CLAVE,
     CONF_DATADIS_CUENTA,
@@ -121,6 +122,7 @@ PUBLICO = frozenset(
         CONF_FACTURA_EN_CURSO,
         CONF_FIN_ULTIMA_FACTURA,
         CONF_DIAS_EMISION,
+        CONF_CONSERVAR,
         CONF_ALQUILER,
         CONF_ARRASTRE_INICIAL,
         CONF_CONTRATOS_ANTERIORES,
@@ -242,6 +244,7 @@ def _suministro(facturacion: Any) -> dict[str, Any]:
             }
             for c in facturacion.cerradas[-14:]
         ],
+        "facturas_conservadas": {"maximo": facturacion.conservar, "guardadas": len(facturacion.todas)},
     }
     if d is not None:
         est = d.estimacion

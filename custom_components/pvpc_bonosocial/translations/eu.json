@@ -399,8 +399,8 @@
       "description": "Prezioa argitaratuta duten {total} ordutan, ESIOSek aplikatutako energiaren bidesaria + karga ez dator bat integrazioaren taulako (bertsioa: {version}) bakar batekin ere: bidesariak edo kargak aldatu egin dira. Bitartean, faktura balio zaharrekin kalkulatzen da, eta ordu horien aldia egutegitik ateratzen da. Eguneratu PVPC + Bono Social Marketplace (lehen HACS) bidez; azken bertsioa baduzu jada, ireki issue bat. Azken orduak: {horas}."
     },
     "tarifas_por_revisar": {
-      "title": "Baliteke {anio} urteko balio arautuak zaharkituta egotea",
-      "description": "{desde} datatik aurrera, baliteke fakturak erabiltzen dituen balio batzuk (bidesariak, kargak, finantzaketa edo gizarte-bonuaren ehunekoa) arauz aldatu izana, eta integrazioaren taulak (bertsioa: {version}) oraindik ez ditu berriak. Bitartean, faktura ezagutzen diren azken balioekin kalkulatzen da, behin-behinekotzat adierazitakoekin izan ezik. Kontzeptuak: {conceptos}. Eguneratu PVPC + Bono Social Marketplace (lehen HACS) bidez; abisua desagertu egingo da taula eguneratuta dagoenean."
+      "title": "Fakturaren balio ofizialen bat falta da",
+      "description": "Bertsio honek oraindik ez du kontzeptu hauen balio ofiziala ({desde} datatik aurrera): {conceptos}. Bitartean, ezagutzen den azkena erabiltzen da, edo adierazitako behin-behinekoa. Ez duzu ezer egin behar: argitaratzen denean, PVPC + Bono Social eguneratze batean iritsiko da. Marketplace-n (lehen HACS) eguneratzerik badago, instalatu eta abisua desagertu egingo da."
     },
     "importar_pvpc_next": {
       "title": "Inportatu PVPC Next-en entitateak",
@@ -586,7 +586,8 @@
             "comparador_envio": "Noiz bidali",
             "comparador_umbral_eur": "Bidaltzeko gutxieneko aurrezpena (€/urte)",
             "comparador_formato": "Mezuaren formatua",
-            "factura_en_curso": "Uneko faktura"
+            "factura_en_curso": "Uneko faktura",
+            "conservar_facturas": "Gordetzen diren faktura-hilabeteak"
           },
           "data_description": {
             "arrastre_inicial_kwh": "Azken 12 hilabeteetan soberan geratu zitzaizkizun eta oraindik gastatu ez dituzun kWh hobaridunak. Ez badakizu, utzi 0: fakturak bateratzean zuzenduko da.",
@@ -599,8 +600,13 @@
             "fin_ultima_factura": "Azken fakturaren amaiera: uneko aldiaren hasiera da. Birkonfiguratzean, orain indarrean dagoena proposatzen da; aldatzen baduzu, uneko aldia egun horretan hasiko da (baita atzerantz ere), eta ondorengo aldi zenbatetsiak berriro kalkulatuko dira.",
             "dias_hasta_emision": "0 eta 30 egun artean.",
             "alquiler_contador_eur_mes": "0 eta 5 € artean.",
-            "factura_en_curso": "Iturriak azken orduak argitaratu ez dituen bitartean (Datadisek 1-5 egun behar ditu): zenbatetsi zure azken asteetako kontsumoarekin (behin-behineko zifrak, ≈ ikurrarekin markatuta) edo erakutsi jasotakoa soilik («datuak … arte»). Itxierako aurreikuspenak beti zenbatesten ditu, eta geratzen diren kWh hobaridunek gastatutzat hartzen dituzte."
+            "factura_en_curso": "Iturriak azken orduak argitaratu ez dituen bitartean (Datadisek 1-5 egun behar ditu): zenbatetsi zure azken asteetako kontsumoarekin (behin-behineko zifrak, ≈ ikurrarekin markatuta) edo erakutsi jasotakoa soilik («datuak … arte»). Itxierako aurreikuspenak beti zenbatesten ditu, eta geratzen diren kWh hobaridunek gastatutzat hartzen dituzte.",
+            "conservar_facturas": "13 eta 120 artean. 13tik gorakoak esportatzeko eta urteko laburpenerako bakarrik gordetzen dira: kalkuluek beti azken 13ak erabiltzen dituzte. Jaisten baduzu eta fakturak soberan badaude, ezabatu aurretik abisatzen da."
           }
+        },
+        "recorte_facturas": {
+          "title": "Fakturak ezabatuko dira",
+          "description": "Doikuntza horrekin {n} faktura zaharrenak ezabatuko dira ({desde} – {hasta}). Gorde nahi badituzu, itxi leiho hau eta esportatu lehenik txarteletik. Sakatu Bidali ezabatzeko eta aldaketa gordetzeko."
         },
         "comprobacion": {
           "title": "Shelly EM bidezko egiaztapena (aukerakoa)",
@@ -613,9 +619,9 @@
         },
         "factura_real": {
           "title": "Benetako faktura",
-          "description": "Igo fakturaren PDFa datuak automatikoki irakurtzeko, edo **hainbat faktura dituen ZIP bat** guztiak batera sartzeko (Naturgyren Comercializadora Regulada, Gas & Power merkaturatzailearen fakturak soilik). Hutsik ere utz dezakezu, eta hurrengo urratsean eskuz idatzi.",
+          "description": "Igo fakturaren PDFa datuak automatikoki irakurtzeko, edo **hainbat faktura dituen ZIP bat** guztiak batera sartzeko (Naturgyren Comercializadora Regulada, Gas & Power merkaturatzailearen fakturak soilik). Hutsik ere utz dezakezu, eta hurrengo urratsean eskuz idatzi. Txarteletik **esportatutako CSVa** ere balio du: benetako fakturak bakarrik sartzen dira.",
           "data": {
-            "pdf": "Fakturaren PDFa (edo hainbat dituen ZIPa)"
+            "pdf": "Fakturaren PDFa (edo hainbat dituen ZIPa, edo esportatutako CSVa)"
           }
         },
         "factura_datos": {
@@ -647,12 +653,12 @@
           }
         },
         "factura_lote": {
-          "title": "ZIPeko fakturak",
+          "title": "Irakurritako fakturak",
           "description": "{n} faktura irakurri dira:\n\n{lista}{descartadas}\n\nSakatu Bidali guztiak sartzeko. Baten bat jada sartutako beste batekin gainjartzen bada, hura ordezten du."
         },
         "factura_hecha": {
           "title": "Faktura sartu da",
-          "description": "Faktura sartu da (aldia: {inicio} – {fin}). Beste bat gehitu nahi duzu?",
+          "description": "Faktura sartu da (aldia: {inicio} – {fin}). Beste bat gehitu nahi duzu?{aviso}",
           "menu_options": {
             "factura_real": "Gehitu beste faktura bat",
             "terminar": "Amaitu"
@@ -688,7 +694,7 @@
         "fuente_no_encontrada": "Entitate hori ez da existitzen edo oraindik ez du egoerarik.",
         "fuente_no_energia": "Sentsoreak energiakoa izan behar du (kWh, Wh edo MWh), eta state_class total edo total_increasing izan behar du.",
         "pdf_no_reconocido": "Ez da PDFa ezagutzen. Comercializadora Regulada, Gas & Power (Naturgy) merkaturatzailearen fakturak soilik irakurtzen dira; besteekin, utzi fitxategia hutsik eta sartu datuak eskuz.",
-        "demasiado_grande": "Fitxategia handiegia da: gehienez 4 MiB PDF bakoitzeko, eta gehienez 50 MiB-eko ZIP bat, 12 PDFrekin.",
+        "demasiado_grande": "Fitxategia handiegia da: gehienez 4 MiB PDF bakoitzeko, 1 MiB CSV bakoitzeko, eta 12 PDF dituen 50 MiB-rainoko ZIPa.",
         "pdf_no_subido": "Ezin izan da igotako fitxategia irakurri. Igo berriro.",
         "es_abono": "Abonu bat da (zenbateko negatiboa duen faktura zuzentzailea). Igo hura ordezten duen faktura.",
         "factura_futura": "Faktura ezin da gaur baino geroago amaitu: berrikusi amaiera-data.",
@@ -696,6 +702,7 @@
         "fecha_futura": "Ezin da etorkizuneko data bat izan: egin aldaketa hasten den egun berean.",
         "codigo_postal_invalido": "Posta-kodeak 5 zifra izan behar ditu",
         "zip_sin_facturas": "ZIPak ez du irakur daitekeen fakturarik (Comercializadora Regulada, Gas & Power merkaturatzailearen PDFak soilik irakurtzen dira).",
+        "csv_sin_facturas": "CSVak ez du irakur daitekeen benetako fakturarik. Integrazioak esportatzen duena izan behar du; zenbatetsiak eta kalkulatuak ez dira inportatzen.",
         "antes_de_factura_real": "Badago data hori baino geroago amaitzen den benetako faktura bat: uneko aldia ezin da hasi faktura horren amaiera baino lehen.",
         "obligatorio": "Eremu hau derrigorrezkoa da.",
         "fin_factura_futura": "Azken faktura ezin da gaur baino geroago amaitu: berrikusi data.",
@@ -708,6 +715,7 @@
         "rango_umbral": "Urtean 0 eta 5000 € artean egon behar du.",
         "rango_kwh": "0 eta 100000 kWh artean egon behar du.",
         "rango_total": "0 eta 100000 € artean egon behar du.",
+        "rango_conservar": "13 eta 120 artean egon behar du.",
         "codigo_postal_requerido": "Tarifak alderatzeko edo fakturak CNMCrekin egiaztatzeko, posta-kodea behar da.",
         "nombre_en_uso": "Badago izen hori duen hornidura bat: aukeratu beste bat, haien kostuak Energia panelean nahas ez daitezen.",
         "credenciales": "Datadiseko erabiltzailea edo pasahitza okerra da.",
@@ -915,7 +923,7 @@
     },
     "leer_facturas": {
       "name": "Irakurri fakturak",
-      "description": "Igotako faktura-PDFak (edo hainbat dituen ZIPa) irakurtzen ditu «Benetako faktura» urratsaren irakurgailu berarekin, eta haien datuak itzultzen ditu berrikusteko, ezer sartu gabe. Comercializadora Regulada, Gas & Power (Naturgy) merkaturatzailearen fakturak soilik irakurtzen dira.",
+      "description": "Igotako faktura-PDFak (edo hainbat dituzten ZIPak, edo esportatutako CSVa) «Benetako faktura» aukeraren irakurgailu berarekin irakurtzen ditu eta datuak itzultzen ditu berrikusteko, ezer sartu gabe. PDFetan, Comercializadora Regulada, Gas & Power (Naturgy) enpresaren fakturak bakarrik irakurtzen dira.",
       "fields": {
         "suministro": {
           "name": "Hornidura",
@@ -923,7 +931,17 @@
         },
         "archivos": {
           "name": "Fitxategiak",
-          "description": "Home Assistant-era igotako fitxategien IDak (PDF edo ZIP), gehienez 12."
+          "description": "Home Assistantera igotako fitxategien idak (PDF, ZIP edo CSV), gehienez 12."
+        }
+      }
+    },
+    "exportar_facturas": {
+      "name": "Esportatu fakturak",
+      "description": "Hornidura-puntu baten gordetako fakturak Excel (base64n) eta CSV formatuetan itzultzen ditu, errenkadaz errenkada eta urteka laburtuta. Ez du datu pertsonalik eta ez du fakturarik aldatzen.",
+      "fields": {
+        "suministro": {
+          "name": "Hornidura-puntua",
+          "description": "Fakturen hornidura-puntua."
         }
       }
     },

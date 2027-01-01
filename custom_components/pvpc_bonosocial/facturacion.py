@@ -45,6 +45,7 @@ from .const import (
     CONF_BONO,
     CONF_CATEGORIA,
     CONF_CODIGO_POSTAL,
+    CONF_CONSERVAR,
     CONF_CONTRATOS_ANTERIORES,
     CONF_DIAS_EMISION,
     CONF_FACTURA_EN_CURSO,
@@ -69,6 +70,7 @@ from .const import (
     FUENTE_NINGUNA,
     FUENTE_SENSOR,
     FUENTES_EXTERNAS,
+    MIN_CONSERVAR,
 )
 from .consumo import ConsumoEnMemoria
 from .engine import (
@@ -93,6 +95,7 @@ from .estadistica import (
     async_revisar_panel,
     id_estadistica,
 )
+from .exportacion import clave_ahorro, filas_exportadas, que_no_caben
 from .idiomas import fecha, idioma, numero
 from .prices.aiopvpc.const import REFERENCE_TZ
 from .prices.aiopvpc.pvpc_tariff import _price_period_key
@@ -115,7 +118,9 @@ _LOGGER = logging.getLogger(__name__)
 STORE_VERSION = 1
 INTERVALO = timedelta(minutes=15)
 DIAS_HISTORIAL = 28
-MAX_CERRADAS = 13
+# Periodos con los que se calcula todo (calibración, arrastre, comparativa, gráfica). Si el suministro
+# conserva más (`CONF_CONSERVAR`), los anteriores van aparte, en `archivo`: solo se exportan y se resumen.
+MAX_CERRADAS = MIN_CONSERVAR
 # Periodos anteriores a la primera factura conocida que se calculan con el consumo y los
 # precios guardados (para la gráfica de facturas y el comparador), por ciclo de actualización.
 MAX_CALCULADAS_POR_CICLO = 2
@@ -405,6 +410,8 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         self._shelly: tuple[Any, dict[datetime, Decimal]] | None = None
         self._coste_escrito: dict[datetime, tuple[float, float]] = {}
         self._coste_escrito_dia: date | None = None
+        # Periodos a los que hoy no se les ha podido calcular el ahorro con el bono.
+        self._ahorros_sin_dato: tuple[date | None, set[str]] = (None, set())
 
     @property
     def datos(self) -> dict[str, Any]:
@@ -520,6 +527,9 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             self._estado["estadistica_id"] = id_estadistica(self.subentrada.title)
             self._guardar()
         self._aplicar_fin_ultima_factura()
+        if self._estado.get("archivo"):
+            self._poner_todas(self.todas)  # puede haber cambiado cuántas se conservan
+            self._guardar()
         self._aplicar_cambio_de_fuente()
         self._revisar_prorratas()
         self._revisar_tabla()
@@ -647,11 +657,13 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
                 )
                 nuevo = max(reales)
             self._estado["corte_actual"] = nuevo.isoformat()
-            self._estado["cerradas"] = [
-                c
-                for c in self.cerradas
-                if c.get("estado") == "conciliada" or date.fromisoformat(c["fin"]) <= nuevo
-            ]
+            self._poner_todas(
+                [
+                    c
+                    for c in self.todas
+                    if c.get("estado") == "conciliada" or date.fromisoformat(c["fin"]) <= nuevo
+                ]
+            )
             manual = self._estado.get("corte_manual")
             if manual and not nuevo < date.fromisoformat(manual) <= nuevo + timedelta(days=62):
                 self._estado.pop("corte_manual")
@@ -996,6 +1008,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         datos.anterior = self._anterior_de(inicio)
         await self._async_escribir_coste(datos)
         await self._async_calcular_anteriores(ahora)
+        await self._async_ahorros(ahora, maximo=1)
         self._anotar_tabla()
         self._avisar_huecos()
         self._avisar_calibracion()
@@ -1103,7 +1116,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
 
     async def _async_escribir_facturas(self) -> None:
         """Estadística de la evolución de las facturas, si han cambiado los periodos cerrados."""
-        cerradas = self.cerradas
+        cerradas = self.todas
         firma = [[c["inicio"], c["fin"], c["total"]] for c in cerradas]
         previa = self._estado.get("facturas_escritas") or []
         if not cerradas or firma == previa:
@@ -1197,6 +1210,76 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         """Periodos cerrados (estimados o conciliados), del más antiguo al más reciente."""
         return list(self._estado.get("cerradas") or [])
 
+    # --- facturas que se conservan (v2.1) ---------------------------------------------
+
+    @property
+    def conservar(self) -> int:
+        """Cuántos periodos cerrados se guardan en total."""
+        return max(MIN_CONSERVAR, int(self.datos.get(CONF_CONSERVAR) or MIN_CONSERVAR))
+
+    @property
+    def todas(self) -> list[dict[str, Any]]:
+        """Todos los periodos guardados: los del archivo y, detrás, los que se usan para calcular."""
+        return [*(self._estado.get("archivo") or []), *self.cerradas]
+
+    def _poner_todas(self, filas: list[dict[str, Any]]) -> None:
+        """Guarda los periodos (en orden): los últimos `MAX_CERRADAS`, donde siempre; los anteriores que
+        haya que conservar, en el archivo."""
+        self._estado["cerradas"] = filas[-MAX_CERRADAS:]
+        archivo = filas[-self.conservar : -MAX_CERRADAS] if self.conservar > MAX_CERRADAS else []
+        if archivo:
+            self._estado["archivo"] = archivo
+        else:
+            self._estado.pop("archivo", None)
+
+    def no_caben(self, nuevas: list[tuple[date, date]]) -> int:
+        """De esas facturas (`inicio`, `fin`), cuántas son más antiguas que las que se conservan."""
+        return que_no_caben([_fechas(c) for c in self.todas], nuevas, self.conservar)
+
+    def recorte(self, conservar: int) -> list[dict[str, Any]]:
+        """Los periodos que se borrarían si se conservaran solo `conservar`."""
+        return self.todas[:-conservar]
+
+    async def async_exportar(self) -> list[dict[str, Any]]:
+        """Todos los periodos guardados con las columnas del CSV (exportacion.py). Solo lee, salvo el
+        ahorro con el bono que falte por calcular, que se apunta."""
+        async with self._candado:
+            await self._async_ahorros(dt_util.now(REFERENCE_TZ))
+            return filas_exportadas(self.todas, self._estado.get("ahorros") or {})
+
+    async def _async_ahorros(self, ahora: datetime, *, maximo: int | None = None) -> None:
+        """Calcula y guarda el ahorro estimado con el bono de los periodos que aún no lo tienen (como
+        mucho `maximo`). Se guarda porque necesita los precios de cada hora, que solo se conservan 13 meses.
+
+        Es la diferencia entre las dos estimaciones del motor con el mismo consumo, sin bono y con él
+        (igual que en la comparativa). Sin consumo, a medias o sin todos los precios no se calcula."""
+        ahorros = self._estado.get("ahorros") or {}
+        claves = {clave_ahorro(c) for c in self.todas}
+        vigentes = {k: v for k, v in ahorros.items() if k in claves}
+        if self._ahorros_sin_dato[0] != ahora.date():
+            self._ahorros_sin_dato = (ahora.date(), set())
+        sin_dato = self._ahorros_sin_dato[1]
+        desde = ahora.date() - timedelta(days=DIAS_PRECIOS)
+        hechos = 0
+        for c in [] if self.sin_fuente or not self.con_bono_alguna_vez() else self.cerradas:
+            clave = clave_ahorro(c)
+            inicio, fin = _fechas(c)
+            if clave in vigentes or clave in sin_dato or inicio < desde or self._a_medias(c):
+                continue
+            if self._horas_sin_precio(inicio, fin):
+                continue  # el histórico de precios aún se está llenando (o le falta un día)
+            if maximo is not None and hechos >= maximo:
+                break
+            hechos += 1
+            diferencia = await self._async_diferencia_sin_bono(inicio, fin, ahora)
+            if diferencia is None:
+                sin_dato.add(clave)  # hasta mañana no se vuelve a intentar
+            else:
+                vigentes[clave] = str(diferencia)
+        if vigentes != ahorros:
+            self._estado["ahorros"] = vigentes
+            self._guardar()
+
     def periodo_pendiente(self) -> tuple[date, date] | None:
         """Periodo que más probablemente falta por conciliar: el último cerrado sin factura real."""
         c = self._anterior()
@@ -1228,9 +1311,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
                     self._estado.pop("corte_manual")
                 self._guardar()
             return
-        cerradas = [c for c in self._estado.get("cerradas", []) if c["fin"] != corte.isoformat()]
-        cerradas.append(fila)
-        self._estado["cerradas"] = cerradas[-MAX_CERRADAS:]
+        self._poner_todas([c for c in self.todas if c["fin"] != corte.isoformat()] + [fila])
         self._estado["corte_actual"] = corte.isoformat()
         if self._estado.get("corte_manual") and date.fromisoformat(self._estado["corte_manual"]) <= corte:
             self._estado.pop("corte_manual")
@@ -1573,7 +1654,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
     def _limite_anual(self) -> int | None:
         return suministro_de(self.datos).limite_anual_kwh
 
-    def _con_bono_alguna_vez(self) -> bool:
+    def con_bono_alguna_vez(self) -> bool:
         anteriores = self.datos.get(CONF_CONTRATOS_ANTERIORES) or []
         return bool(self._limite_anual()) or any(c.get(CONF_BONO, "ninguno") != "ninguno" for c in anteriores)
 
@@ -1594,7 +1675,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         consumió al menos lo medido: lo que se pasó del límite se descuenta del saldo (es real), pero
         no deja sobrante (el consumo que falta no se midió, no es que no se gastara).
         """
-        if not self._con_bono_alguna_vez():
+        if not self.con_bono_alguna_vez():
             return 0
         periodos = []
         for c in self._estado.get("cerradas", []):
@@ -1685,7 +1766,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         horario (sin y con bono) se suma a lo pagado, así el error del medidor se cancela.
         """
         ahora = dt_util.now(REFERENCE_TZ)
-        con_bono = self._con_bono_alguna_vez()
+        con_bono = self.con_bono_alguna_vez()
         out = []
         for c in self.cerradas:
             inicio, fin = _fechas(c)
@@ -1728,20 +1809,22 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         total: Decimal,
         bonificados: int | None,
         comprobar: bool = True,
-    ) -> None:
+    ) -> bool:
         """Factura real de un periodo: corte real, calibración, arrastre y estadística de coste.
 
+        Devuelve si la factura ha quedado guardada (no, si es más antigua que las que se conservan).
         `comprobar=False`: sin comprobación con la CNMC (el lote ZIP la pide una vez al final).
         La actualización (fuera del candado: el refresco inmediato lo vuelve a tomar) y la
         comprobación van después de soltar el candado.
         """
         async with self._candado:
-            await self._async_conciliar(
+            guardada = await self._async_conciliar(
                 inicio=inicio, fin=fin, emision=emision, kwh=kwh, total=total, bonificados=bonificados
             )
         await self.async_request_refresh()
         if comprobar:
             self.programar_comprobacion()
+        return guardada
 
     async def _async_conciliar(
         self,
@@ -1752,7 +1835,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         kwh: dict[str, int],
         total: Decimal,
         bonificados: int | None,
-    ) -> None:
+    ) -> bool:
         if fin <= inicio or (fin - inicio).days > 62:
             raise ValueError("El periodo de la factura debe tener entre 1 y 62 días")
         if fin > dt_util.now(REFERENCE_TZ).date():
@@ -1764,7 +1847,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         consumo = (await self._async_leer(desde, hasta)).kwh
         horas = int((hasta - desde).total_seconds()) // 3600
 
-        cerradas = self._estado.get("cerradas", [])
+        cerradas = self.todas
         actual = self.inicio_periodo
         # El periodo que acababa donde empieza el actual (su fin era el corte supuesto).
         ultima = next((c for c in cerradas if actual and c["fin"] == actual.isoformat()), None)
@@ -1785,6 +1868,16 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         )
         if previa is None and retrocede and ultima not in cerradas:
             previa = ultima  # su estimación es la que se compara con la factura
+        # La misma factura otra vez (p. ej. al subir el CSV exportado): su comprobación sigue valiendo.
+        repetida = (
+            previa is not None
+            and previa.get("cnmc")
+            and previa.get("estado") == "conciliada"
+            and previa["inicio"] == inicio.isoformat()
+            and previa["fin"] == fin.isoformat()
+            and Decimal(previa["total"]) == total
+            and {p: Decimal(v) for p, v in previa["kwh"].items()} == {p: Decimal(v) for p, v in kwh.items()}
+        )
         cerradas.append(
             {
                 "inicio": inicio.isoformat(),
@@ -1802,10 +1895,11 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
                 # Horas del periodo sin dato del medidor: si son muchas (medidor más nuevo que la
                 # factura, Datadis a medias), la factura no sirve para calibrar.
                 "horas_sin_consumo": horas - len(consumo),
+                **({"cnmc": previa["cnmc"]} if repetida else {}),
             }
         )
         cerradas.sort(key=lambda c: c["fin"])
-        self._estado["cerradas"] = cerradas[-MAX_CERRADAS:]
+        self._poner_todas(cerradas)
         self._avisar_huecos()
         self._sincronizar_avisos_cnmc()  # el de la factura sustituida (rectificativa) sobra
         # Si la factura se ha llevado por delante algún periodo calculado, se rellena el hueco.
@@ -1821,6 +1915,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         self._escrito = None
         self._avisar_incompletas(dt_util.now(REFERENCE_TZ).date())  # la real sustituye a la estimada
         self._avisar_calibracion()
+        return any(c["fin"] == fin.isoformat() for c in self.todas)
 
     async def _async_reescribir_periodo(
         self, desde: datetime, hasta: datetime, consumo: dict[datetime, Decimal], total: Decimal

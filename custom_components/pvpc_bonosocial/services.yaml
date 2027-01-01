@@ -77,7 +77,14 @@ leer_facturas:
       required: true
       selector:
         file:
-          accept: ".pdf,.zip,application/pdf,application/zip"
+          accept: ".pdf,.zip,.csv,application/pdf,application/zip,text/csv"
+exportar_facturas:
+  fields:
+    suministro:
+      required: true
+      selector:
+        device:
+          integration: pvpc_bonosocial
 enviar_resumen:
   fields:
     manana:

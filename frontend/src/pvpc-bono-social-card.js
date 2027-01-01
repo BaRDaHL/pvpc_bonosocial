@@ -15,7 +15,7 @@
 
 import { LitElement, css, html, nothing, svg } from "lit";
 
-const VERSION = "2.0.3";
+const VERSION = "2.1.0";
 const ETIQUETA = "pvpc-bono-social-card";
 const COLORES = ["var(--pvpc-bs-verde)", "var(--pvpc-bs-amarillo)", "var(--pvpc-bs-naranja)", "var(--pvpc-bs-rojo)"];
 const COLOR_PERIODO = { P1: 3, P2: 2, P3: 0 };
@@ -168,12 +168,32 @@ const TEXTOS = {
       kwh: (x) => `${x} kWh/año`,
       cerrar: "Cerrar el histórico",
     },
+    // «Exportar»: el Excel, el CSV y el resumen por año del servicio exportar_facturas.
+    exp: {
+      boton: "Exportar",
+      titulo: "Exportar facturas",
+      cerrar: "Cerrar la exportación",
+      intro: "Descarga todas las facturas guardadas, una por fila. El Excel es para verlas y trae otra hoja con el resumen por año. El CSV es la copia que puedes volver a subir en «Subir factura»: solo entran las facturas reales. Ninguno lleva tu nombre, tu dirección ni el CUPS.",
+      preparando: "Preparando las facturas…",
+      descargar_excel: "Descargar Excel",
+      descargar_csv: "Descargar CSV",
+      error: "No se han podido exportar las facturas",
+      vacio: "Aún no hay facturas guardadas.",
+      resumen: "Resumen por año",
+      facturas: (n, reales) => `${n === 1 ? "1 factura" : `${n} facturas`} (${reales === 1 ? "1 real" : `${reales} reales`})`,
+      kwh: (x) => `${x} kWh`,
+      ahorro: (x) => `Ahorro estimado con el bono: ${x}`,
+      parcial: (con, n) => `(${con} de ${n} facturas)`,
+      sin_dato: "sin dato",
+      nota: "Cada factura cuenta entera en el año en que acaba su periodo.",
+      nota_ahorro: "El ahorro es una estimación: la diferencia entre lo que cuesta ese consumo sin el bono y con él. Hacen falta el consumo y los precios de cada hora; donde faltan, no se calcula.",
+    },
     // «Subir factura»: el lector de «Factura real» (servicio leer_facturas) y conciliar_factura.
     sub: {
       boton: "Subir factura",
       titulo: "Subir factura",
-      intro: "Elige el PDF de la factura, varios a la vez o un ZIP con varias: se leen sus datos para que los revises antes de guardarlos. Solo se leen las facturas de la Comercializadora Regulada, Gas & Power (Naturgy); con otras, añádela a mano.",
-      elegir: "Elegir PDF o ZIP",
+      intro: "Elige el PDF de la factura, varios a la vez o un ZIP con varias: se leen sus datos para que los revises antes de guardarlos. Solo se leen las facturas de la Comercializadora Regulada, Gas & Power (Naturgy); con otras, añádela a mano. También vale el CSV exportado.",
+      elegir: "Elegir PDF, ZIP o CSV",
       a_mano: "Añadir a mano",
       leyendo: "Leyendo las facturas…",
       manual: "Factura a mano",
@@ -309,11 +329,30 @@ const TEXTOS = {
       kwh: (x) => `${x} kWh/year`,
       cerrar: "Close the history",
     },
+    exp: {
+      boton: "Export",
+      titulo: "Export bills",
+      cerrar: "Close the export",
+      intro: "Download all the stored bills, one per row. The Excel file is for viewing them and has another sheet with the summary by year. The CSV is the copy you can upload again in “Upload bill”: only actual bills are entered. Neither includes your name, your address or the CUPS.",
+      preparando: "Preparing the bills…",
+      descargar_excel: "Download Excel",
+      descargar_csv: "Download CSV",
+      error: "The bills could not be exported",
+      vacio: "There are no stored bills yet.",
+      resumen: "Summary by year",
+      facturas: (n, reales) => `${n === 1 ? "1 bill" : `${n} bills`} (${reales} actual)`,
+      kwh: (x) => `${x} kWh`,
+      ahorro: (x) => `Estimated bono social savings: ${x}`,
+      parcial: (con, n) => `(${con} of ${n} bills)`,
+      sin_dato: "no data",
+      nota: "Each bill counts in full in the year its period ends.",
+      nota_ahorro: "Savings are an estimate: the difference between what that consumption costs without the bono social and with it. They need the consumption and prices of every hour; where those are missing, nothing is calculated.",
+    },
     sub: {
       boton: "Upload bill",
       titulo: "Upload bill",
-      intro: "Choose the bill PDF, several at once or a ZIP with several: their data is read so you can review it before saving. Only bills from Comercializadora Regulada, Gas & Power (Naturgy) are read; for others, add it by hand.",
-      elegir: "Choose PDF or ZIP",
+      intro: "Choose the bill PDF, several at once or a ZIP with several: their data is read so you can review it before saving. Only bills from Comercializadora Regulada, Gas & Power (Naturgy) are read; for others, add it by hand. The exported CSV also works.",
+      elegir: "Choose PDF, ZIP or CSV",
       a_mano: "Add by hand",
       leyendo: "Reading the bills…",
       manual: "Bill entered by hand",
@@ -449,11 +488,30 @@ const TEXTOS = {
       kwh: (x) => `${x} kWh/any`,
       cerrar: "Tanca l'històric",
     },
+    exp: {
+      boton: "Exportar",
+      titulo: "Exportar factures",
+      cerrar: "Tancar l'exportació",
+      intro: "Baixa totes les factures desades, una per fila. L'Excel és per veure-les i porta un altre full amb el resum per any. El CSV és la còpia que pots tornar a pujar a «Pujar factura»: només hi entren les factures reals. Cap dels dos porta el teu nom, la teva adreça ni el CUPS.",
+      preparando: "Preparant les factures…",
+      descargar_excel: "Baixar l'Excel",
+      descargar_csv: "Baixar el CSV",
+      error: "No s'han pogut exportar les factures",
+      vacio: "Encara no hi ha factures desades.",
+      resumen: "Resum per any",
+      facturas: (n, reales) => `${n === 1 ? "1 factura" : `${n} factures`} (${reales === 1 ? "1 real" : `${reales} reals`})`,
+      kwh: (x) => `${x} kWh`,
+      ahorro: (x) => `Estalvi estimat amb el bo: ${x}`,
+      parcial: (con, n) => `(${con} de ${n} factures)`,
+      sin_dato: "sense dada",
+      nota: "Cada factura compta sencera a l'any en què acaba el seu període.",
+      nota_ahorro: "L'estalvi és una estimació: la diferència entre el que costa aquest consum sense el bo i amb ell. Calen el consum i els preus de cada hora; on falten, no es calcula.",
+    },
     sub: {
       boton: "Pujar factura",
       titulo: "Pujar factura",
-      intro: "Tria el PDF de la factura, diversos alhora o un ZIP amb diverses factures: se'n llegeixen les dades perquè les revisis abans de desar-les. Només es llegeixen les factures de la Comercializadora Regulada, Gas & Power (Naturgy); amb altres, afegeix-la a mà.",
-      elegir: "Tria un PDF o ZIP",
+      intro: "Tria el PDF de la factura, diversos alhora o un ZIP amb diverses factures: se'n llegeixen les dades perquè les revisis abans de desar-les. Només es llegeixen les factures de la Comercializadora Regulada, Gas & Power (Naturgy); amb altres, afegeix-la a mà. També val el CSV exportat.",
+      elegir: "Tria un PDF, ZIP o CSV",
       a_mano: "Afegeix a mà",
       leyendo: "Llegint les factures…",
       manual: "Factura a mà",
@@ -591,12 +649,31 @@ const TEXTOS = {
       kwh: (x) => `${x} kWh/ano`,
       cerrar: "Pechar o histórico",
     },
+    exp: {
+      boton: "Exportar",
+      titulo: "Exportar facturas",
+      cerrar: "Pechar a exportación",
+      intro: "Descarga todas as facturas gardadas, unha por fila. O Excel é para velas e trae outra folla co resumo por ano. O CSV é a copia que podes volver subir en «Subir factura»: só entran as facturas reais. Ningún leva o teu nome, o teu enderezo nin o CUPS.",
+      preparando: "Preparando as facturas…",
+      descargar_excel: "Descargar Excel",
+      descargar_csv: "Descargar CSV",
+      error: "Non se puideron exportar as facturas",
+      vacio: "Aínda non hai facturas gardadas.",
+      resumen: "Resumo por ano",
+      facturas: (n, reales) => `${n === 1 ? "1 factura" : `${n} facturas`} (${reales === 1 ? "1 real" : `${reales} reais`})`,
+      kwh: (x) => `${x} kWh`,
+      ahorro: (x) => `Aforro estimado co bono: ${x}`,
+      parcial: (con, n) => `(${con} de ${n} facturas)`,
+      sin_dato: "sen dato",
+      nota: "Cada factura conta enteira no ano en que remata o seu período.",
+      nota_ahorro: "O aforro é unha estimación: a diferenza entre o que custa ese consumo sen o bono e con el. Fan falta o consumo e os prezos de cada hora; onde faltan, non se calcula.",
+    },
     // «Subir factura»: el lector de «Factura real» (servicio leer_facturas) y conciliar_factura.
     sub: {
       boton: "Subir factura",
       titulo: "Subir factura",
-      intro: "Escolle o PDF da factura, varios á vez ou un ZIP con varias: lense os seus datos para que os revises antes de gardalos. Só se len as facturas da Comercializadora Regulada, Gas & Power (Naturgy); con outras, engádea a man.",
-      elegir: "Escoller PDF ou ZIP",
+      intro: "Escolle o PDF da factura, varios á vez ou un ZIP con varias: lense os seus datos para que os revises antes de gardalos. Só se len as facturas da Comercializadora Regulada, Gas & Power (Naturgy); con outras, engádea a man. Tamén vale o CSV exportado.",
+      elegir: "Escoller PDF, ZIP ou CSV",
       a_mano: "Engadir a man",
       leyendo: "Lendo as facturas…",
       manual: "Factura a man",
@@ -734,12 +811,31 @@ const TEXTOS = {
       kwh: (x) => `${x} kWh/urte`,
       cerrar: "Itxi historikoa",
     },
+    exp: {
+      boton: "Esportatu",
+      titulo: "Esportatu fakturak",
+      cerrar: "Itxi esportazioa",
+      intro: "Deskargatu gordetako faktura guztiak, errenkada bakoitzean bat. Excela ikusteko da, eta urteko laburpena duen beste orri bat dakar. CSVa «Igo faktura» aukeran berriro igo dezakezun kopia da: benetako fakturak bakarrik sartzen dira. Bietako batek ere ez darama zure izena, helbidea edo CUPSa.",
+      preparando: "Fakturak prestatzen…",
+      descargar_excel: "Deskargatu Excela",
+      descargar_csv: "Deskargatu CSVa",
+      error: "Ezin izan dira fakturak esportatu",
+      vacio: "Oraindik ez dago gordetako fakturarik.",
+      resumen: "Urteko laburpena",
+      facturas: (n, reales) => `${n === 1 ? "Faktura 1" : `${n} faktura`} (benetakoak: ${reales})`,
+      kwh: (x) => `${x} kWh`,
+      ahorro: (x) => `Bonuarekin aurreztutakoa, zenbatetsia: ${x}`,
+      parcial: (con, n) => `(${n} fakturatik ${con})`,
+      sin_dato: "daturik gabe",
+      nota: "Faktura bakoitza osorik zenbatzen da bere aldia amaitzen den urtean.",
+      nota_ahorro: "Aurreztutakoa zenbatespena da: kontsumo horrek bonurik gabe eta bonuarekin duen kostuaren arteko aldea. Ordu bakoitzeko kontsumoa eta prezioak behar dira; falta direnean, ez da kalkulatzen.",
+    },
     // «Subir factura»: el lector de «Factura real» (servicio leer_facturas) y conciliar_factura.
     sub: {
       boton: "Igo faktura",
       titulo: "Igo faktura",
-      intro: "Aukeratu fakturaren PDFa, hainbat batera edo hainbat dituen ZIP bat: haien datuak irakurtzen dira, gorde aurretik berrikus ditzazun. Comercializadora Regulada, Gas & Power (Naturgy) merkaturatzailearen fakturak soilik irakurtzen dira; besteekin, gehitu eskuz.",
-      elegir: "Aukeratu PDFa edo ZIPa",
+      intro: "Aukeratu fakturaren PDFa, hainbat batera edo hainbat dituen ZIP bat: haien datuak irakurtzen dira, gorde aurretik berrikus ditzazun. Comercializadora Regulada, Gas & Power (Naturgy) merkaturatzailearen fakturak soilik irakurtzen dira; besteekin, gehitu eskuz. Esportatutako CSVak ere balio du.",
+      elegir: "Aukeratu PDFa, ZIPa edo CSVa",
       a_mano: "Gehitu eskuz",
       leyendo: "Fakturak irakurtzen…",
       manual: "Eskuzko faktura",
@@ -968,6 +1064,7 @@ class PvpcBonoSocialCard extends LitElement {
     _envio: { state: true },
     _subida: { state: true },
     _historico: { state: true },
+    _exportacion: { state: true },
     comparando: { attribute: false },
     _anchoUtil: { state: true },
   };
@@ -1205,6 +1302,12 @@ class PvpcBonoSocialCard extends LitElement {
                       @click=${() => this.dispatchEvent(new CustomEvent("pvpc-bs-subir", { bubbles: true, composed: true }))}
                     >
                       ${t.sub.boton}
+                    </button>
+                    <button
+                      class="btn-exportar"
+                      @click=${() => this.dispatchEvent(new CustomEvent("pvpc-bs-exportar", { bubbles: true, composed: true }))}
+                    >
+                      ${t.exp.boton}
                     </button>`
                   : nothing}
                 ${buscarEntidad(this.hass, "button.pvpc_bs_comparar_tarifas")
@@ -1271,16 +1374,18 @@ class PvpcBonoSocialCard extends LitElement {
       title: "",
     };
     return html`<dialog
-      class="ventana ${this._anexo || this._subida || this._historico ? "con-anexo" : ""}"
+      class="ventana ${this._anexo || this._subida || this._historico || this._exportacion ? "con-anexo" : ""}"
       @close=${() => {
         this._ventana = false;
         this._anexo = null;
         this._subida = null;
         this._historico = null;
+        this._exportacion = null;
       }}
       @click=${(ev) => ev.target === ev.currentTarget && this._cerrarVentana()}
       @pvpc-bs-comparar=${() => this._comparar()}
       @pvpc-bs-subir=${() => this._abrirSubida()}
+      @pvpc-bs-exportar=${() => this._abrirExportacion()}
       @pvpc-bs-historico=${() => this._abrirHistorico()}
     >
       <div class="ventana-cuerpo">
@@ -1305,7 +1410,9 @@ class PvpcBonoSocialCard extends LitElement {
             ? this._anexoSubida()
             : this._historico
               ? this._anexoHistorico()
-              : nothing}
+              : this._exportacion
+                ? this._anexoExportacion()
+                : nothing}
       </div>
     </dialog>`;
   }
@@ -1319,6 +1426,7 @@ class PvpcBonoSocialCard extends LitElement {
     if (!boton) return;
     this._subida = null;
     this._historico = null;
+    this._exportacion = null;
     this._anexo = { estado: "cargando" };
     this._envio = null;
     try {
@@ -1512,6 +1620,7 @@ class PvpcBonoSocialCard extends LitElement {
   _abrirHistorico() {
     this._anexo = null;
     this._subida = null;
+    this._exportacion = null;
     this._historico = true;
   }
 
@@ -1586,6 +1695,100 @@ class PvpcBonoSocialCard extends LitElement {
     </aside>`;
   }
 
+  // --- exportar facturas (anexo de la ventana) --------------------------------------------
+
+  /** Pide el Excel, el CSV y el resumen por año (exportar_facturas) y abre el panel. */
+  async _abrirExportacion() {
+    if (this._exportacion?.estado === "cargando") return;
+    this._anexo = null;
+    this._subida = null;
+    this._historico = null;
+    const esta = (this._exportacion = { estado: "cargando" });
+    let resultado;
+    try {
+      const suministro = this._suministroFactura;
+      if (!suministro) throw new Error(this._t.sub.sin_suministro);
+      const { response } = await this.hass.callWS({
+        type: "call_service",
+        domain: "pvpc_bonosocial",
+        service: "exportar_facturas",
+        service_data: { suministro },
+        return_response: true,
+      });
+      resultado = { estado: "ok", datos: response };
+    } catch (error) {
+      resultado = { estado: "error", mensaje: await this._mensajeError(error) };
+    }
+    // Si mientras tanto se ha cerrado el panel, no se vuelve a abrir solo.
+    if (this._exportacion === esta) this._exportacion = resultado;
+  }
+
+  _descargarExcel() {
+    const { archivo, xlsx } = this._exportacion.datos;
+    const bytes = Uint8Array.from(atob(xlsx), (c) => c.charCodeAt(0));
+    this._descargar(`${archivo}.xlsx`, bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  }
+
+  /** La marca del principio (BOM) hace que Excel lea bien los acentos y el €. */
+  _descargarCsv() {
+    const { archivo, csv } = this._exportacion.datos;
+    this._descargar(`${archivo}.csv`, "\uFEFF" + csv, "text/csv;charset=utf-8");
+  }
+
+  _descargar(archivo, contenido, tipo) {
+    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+    const enlace = document.createElement("a");
+    enlace.href = url;
+    enlace.download = archivo;
+    document.body.appendChild(enlace);
+    enlace.click();
+    enlace.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  }
+
+  _anexoExportacion() {
+    const e = this._t.exp;
+    const { estado, mensaje, datos } = this._exportacion;
+    const anios = datos?.resumen || [];
+    const eur = (x) => `${this._num(x, 2)} €`;
+    const ahorro = (a) =>
+      a.ahorro_bono == null
+        ? e.ahorro(e.sin_dato)
+        : `${e.ahorro(eur(a.ahorro_bono))}${a.con_ahorro < a.facturas ? ` ${e.parcial(a.con_ahorro, a.facturas)}` : ""}`;
+    return html`<aside class="anexo exportacion">
+      <div class="anexo-cabecera">
+        <div class="ventana-titulo">${e.titulo}</div>
+        <button class="cerrar" aria-label=${e.cerrar} @click=${() => (this._exportacion = null)}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M19,6.41L17.59,5L12,10.59L6.41,5L5,6.41L10.59,12L5,17.59L6.41,19L12,13.41L17.59,19L19,17.59L13.41,12L19,6.41Z"></path>
+          </svg>
+        </button>
+      </div>
+      <div class="anexo-resumen">${e.intro}</div>
+      ${estado === "cargando" ? html`<div class="anexo-espera"><span class="girando"></span>${e.preparando}</div>` : nothing}
+      ${estado === "error" ? html`<div class="anexo-aviso error">⚠️ ${e.error}: ${mensaje}</div>` : nothing}
+      ${estado === "ok" && !anios.length ? html`<div class="anexo-aviso">${e.vacio}</div>` : nothing}
+      ${anios.length
+        ? html`<div class="sub-acciones">
+              <button class="btn-exportar descargar excel" @click=${() => this._descargarExcel()}>${e.descargar_excel}</button>
+              <button class="btn-exportar descargar csv" @click=${() => this._descargarCsv()}>${e.descargar_csv}</button>
+            </div>
+            <div class="exp-resumen">${e.resumen}</div>
+            ${anios.map(
+              (a) => html`<div class="anexo-fila">
+                <div>
+                  <div class="n">${a.anio}</div>
+                  <div class="o">${e.facturas(a.facturas, a.reales)} · ${e.kwh(this._num(a.kwh, 0))}</div>
+                  ${datos.bono ? html`<div class="o">${ahorro(a)}</div>` : nothing}
+                </div>
+                <div class="i">${eur(a.pagado)}</div>
+              </div>`,
+            )}
+            <div class="anexo-nota">${e.nota}${datos.bono ? ` ${e.nota_ahorro}` : ""}</div>`
+        : nothing}
+    </aside>`;
+  }
+
   // --- subir factura (anexo de la ventana) ------------------------------------------------
 
   /** Dispositivo del suministro de la tarjeta (el del sensor de factura): el `suministro` de los
@@ -1598,6 +1801,7 @@ class PvpcBonoSocialCard extends LitElement {
   _abrirSubida() {
     this._anexo = null;
     this._historico = null;
+    this._exportacion = null;
     if (!this._subida) this._subida = { estado: "elegir", facturas: [], rechazadas: [], hechas: 0 };
   }
 
@@ -1610,6 +1814,7 @@ class PvpcBonoSocialCard extends LitElement {
     const subida = this._subida;
     if (!archivos.length || !subida || subida.estado !== "elegir") return;
     subida.mensaje = null;
+    subida.aviso = null;
     if (archivos.length > MAX_ARCHIVOS_FACTURA) {
       subida.mensaje = s.demasiados(MAX_ARCHIVOS_FACTURA);
       this.requestUpdate();
@@ -1651,6 +1856,7 @@ class PvpcBonoSocialCard extends LitElement {
         for (const r of response?.rechazadas || []) {
           subida.rechazadas.push({ archivo: r.archivo || nombres[r.id], texto: r.texto || r.motivo });
         }
+        subida.aviso = response?.aviso || null;
       }
     } catch (error) {
       subida.mensaje = `${s.error}: ${await this._mensajeError(error)}`;
@@ -1715,21 +1921,29 @@ class PvpcBonoSocialCard extends LitElement {
     this.requestUpdate();
     for (const [n, [f, datos]] of pendientes.entries()) {
       try {
-        await this.hass.callWS({
+        const r = await this.hass.callWS({
           type: "call_service",
           domain: "pvpc_bonosocial",
           service: "conciliar_factura",
           service_data: { suministro, ...datos, comprobar: n === pendientes.length - 1 },
+          return_response: true,
         });
-        f.hecha = true;
-        subida.hechas += 1;
+        // Más antigua que las que se conservan: no se ha guardado, así que se queda aquí con el motivo.
+        if (r?.response?.guardada === false) f.error = r.response.aviso;
+        else {
+          f.hecha = true;
+          subida.hechas += 1;
+        }
       } catch (error) {
         f.error = await this._mensajeError(error);
       }
       this.requestUpdate();
     }
     subida.facturas = subida.facturas.filter((f) => !f.hecha);
-    if (!subida.facturas.length) subida.rechazadas = [];
+    if (!subida.facturas.length) {
+      subida.rechazadas = [];
+      subida.aviso = null;
+    }
     subida.estado = "elegir";
     this.requestUpdate();
   }
@@ -1760,7 +1974,7 @@ class PvpcBonoSocialCard extends LitElement {
     return html`<aside class="anexo subida">
       <div class="anexo-cabecera"><div class="ventana-titulo">${s.titulo}</div>${cerrar}</div>
       <div class="anexo-resumen">${s.intro}</div>
-      <input class="sub-archivos" type="file" multiple accept=".pdf,.zip,application/pdf,application/zip" hidden @change=${(ev) => this._leerArchivos(ev)} />
+      <input class="sub-archivos" type="file" multiple accept=".pdf,.zip,.csv,application/pdf,application/zip,text/csv" hidden @change=${(ev) => this._leerArchivos(ev)} />
       <div class="sub-acciones">
         <button class="btn-subir" ?disabled=${ocupada} @click=${() => this.renderRoot.querySelector("input.sub-archivos")?.click()}>${s.elegir}</button>
         <button class="btn-subir secundario" ?disabled=${ocupada} @click=${() => this._anadirAMano()}>${s.a_mano}</button>
@@ -1768,6 +1982,7 @@ class PvpcBonoSocialCard extends LitElement {
       ${subida.estado === "leyendo" ? html`<div class="anexo-espera"><span class="girando"></span>${s.leyendo}</div>` : nothing}
       ${subida.mensaje ? html`<div class="anexo-aviso error">⚠️ ${subida.mensaje}</div>` : nothing}
       ${subida.hechas && !ocupada ? html`<div class="anexo-aviso hecho">${s.hechas(subida.hechas)}</div>` : nothing}
+      ${subida.aviso ? html`<div class="anexo-aviso sub-aviso">⚠️ ${subida.aviso}</div>` : nothing}
       ${subida.facturas.length ? html`<div class="anexo-nota">${s.revisar}</div>` : nothing}
       ${subida.facturas.map(
         (f) => html`<div class="sub-factura ${f.error ? "con-error" : ""}" data-clave=${f.clave}>
@@ -3034,6 +3249,7 @@ class PvpcBonoSocialCard extends LitElement {
     }
     .btn-comparar,
     .btn-subir,
+    .btn-exportar,
     .btn-historico {
       border: none;
       border-radius: 18px;
@@ -3053,6 +3269,10 @@ class PvpcBonoSocialCard extends LitElement {
       background: none;
       color: var(--primary-color, #03a9f4);
       box-shadow: inset 0 0 0 1px var(--primary-color, #03a9f4);
+    }
+    .exp-resumen {
+      font-weight: 600;
+      margin-top: 14px;
     }
     .sub-acciones {
       display: flex;

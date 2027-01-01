@@ -432,11 +432,11 @@
     },
     "falta_fecha_factura": {
       "title": "«{suministro}» hornidurako azken fakturaren data falta da",
-      "description": "Zein aldi fakturatzen ari den jakiteko, azken fakturaren amaiera-data behar da («X-tik Y-ra» gisa agertzen dena: Y da). Gehitu hemen: Ezarpenak → Gailuak eta zerbitzuak → PVPC + Bono Social → «{suministro}» horniduraren ⚙ gurpil hortzduna (Birkonfiguratu)."
+      "description": "Zein aldi fakturatzen ari den jakiteko, azken fakturaren amaiera-data behar da («X-tik Y-ra» gisa agertzen dena: Y da). Gehitu hemen: Ezarpenak → Gailuak eta zerbitzuak → PVPC + Bono Social → «{suministro}» horniduraren ⚙ gurpil hortzduna (Birkonfiguratu → Aldiaren doikuntzak)."
     },
     "dias_sin_factura": {
       "title": "«{suministro}» hornidura: fakturarik gabeko egunak",
-      "description": "«{suministro}» hornidurako bi faktura-aldiren artean, ezein fakturak hartzen ez dituen egunak daude: {huecos}. Egun horiek ez dira kontuan hartzen tarifen konparaketan, ezta gizarte-bonuaren metaketan ere. Egun horiek hartzen dituen benetako faktura baduzu, sartu hemen: Ezarpenak → Gailuak eta zerbitzuak → PVPC + Bono Social → «{suministro}» horniduraren ⚙ gurpil hortzduna (Birkonfiguratu) → Benetako faktura. Abisua desagertu egingo da hutsunerik geratzen ez denean."
+      "description": "«{suministro}» hornidurako bi faktura-aldiren artean, ezein fakturak hartzen ez dituen egunak daude: {huecos}. Egun horiek ez dira kontuan hartzen tarifen konparaketan, ezta gizarte-bonuaren metaketan ere. Egun horiek hartzen dituen benetako faktura baduzu, sartu hemen: Ezarpenak → Gailuak eta zerbitzuak → PVPC + Bono Social → «{suministro}» horniduraren ⚙ gurpil hortzduna (Birkonfiguratu) → Gehitu faktura bat. Abisua desagertu egingo da hutsunerik geratzen ez denean."
     },
     "usar_estadistica_coste": {
       "title": "Erabili PVPC + Bono Social integrazioaren kostua Energia panelean («{suministro}»)",
@@ -522,45 +522,123 @@
       "step": {
         "user": {
           "title": "Gehitu hornidura",
-          "description": "Hornidura honen argindar-kontratuaren datuak (PVPC, erreferentziako merkaturatzailearekin).",
+          "description": "Hornidura honen argindar-kontratuaren datuak (PVPC, erreferentziako merkaturatzailearekin). Gainerakoa (tarifak alderatzea, gordetako fakturak…) geroago aldatzen da ⚙ gurpil hortzdunarekin.",
           "data": {
             "name": "Izena",
             "potencia_p1_kw": "Kontratatutako potentzia P1 (puntakoa)",
             "potencia_p2_kw": "Kontratatutako potentzia P2 (harana)",
             "bono": "Gizarte-bonua",
             "categoria": "Bizikidetza-unitatea",
+            "alquiler_contador_eur_mes": "Kontagailuaren alokairua (€/hilabete)",
             "tipo_fuente": "Kontsumoaren iturria"
           },
           "data_description": {
-            "categoria": "Deskontudun kWh-en urteko muga finkatzen du (897/2017 ED). Derrigorrezkoa gizarte-bonuarekin.",
-            "tipo_fuente": "Orduz orduko kontsumoa nondik ateratzen den. Datadisekin, azken zifrak behin-behinekoak dira (Datadisek egun batzuetako atzerapenarekin argitaratzen du). Iturririk gabe, uneko faktura azken benetako fakturan oinarritutako gutxi gorabeherako aurreikuspena da, eta ez dago gaurko kosturik, ezta geratzen diren kWh hobaridunik ere.",
             "potencia_p1_kw": "0,1 eta 15 kW artean.",
-            "potencia_p2_kw": "0,1 eta 15 kW artean."
+            "potencia_p2_kw": "0,1 eta 15 kW artean.",
+            "categoria": "Deskontudun kWh-en urteko muga finkatzen du (897/2017 ED). Derrigorrezkoa gizarte-bonuarekin.",
+            "alquiler_contador_eur_mes": "0 eta 5 € artean.",
+            "tipo_fuente": "Orduz orduko kontsumoa nondik ateratzen den. Datadisekin, azken zifrak behin-behinekoak dira (Datadisek egun batzuetako atzerapenarekin argitaratzen du). Iturririk gabe, uneko faktura azken benetako fakturan oinarritutako gutxi gorabeherako aurreikuspena da, eta ez dago gaurko kosturik, ezta geratzen diren kWh hobaridunik ere."
           }
         },
         "reconfigure": {
           "title": "Hornidura",
           "description": "Zer egin nahi duzu?",
           "menu_options": {
-            "factura_real": "Sartu benetako faktura",
-            "datos": "Aldatu hornidurako datuak"
+            "factura_real": "Gehitu faktura bat",
+            "comparativa": "Alderatu tarifak eta CNMC",
+            "facturas": "Gordetako fakturak eta unekoa",
+            "contrato": "Kontratua eta gizarte-bonua",
+            "consumo": "Kontsumoaren iturria",
+            "periodo": "Aldiaren doikuntzak"
+          },
+          "menu_option_descriptions": {
+            "factura_real": "PDFa, hainbat dituen ZIPa, esportatutako CSVa edo eskuz.",
+            "comparativa": "Posta-kodea, hileroko alderaketa, bidalketak eta fakturen egiaztapena.",
+            "facturas": "Zenbat hilabete gordetzen diren eta uneko faktura nola zenbatesten den.",
+            "contrato": "Potentziak, bonua, bizikidetza-unitatea eta kontagailuaren alokairua.",
+            "consumo": "Neurgailua, Datadis edo biak, eta Shellyaren memoria.",
+            "periodo": "Aurreratua: azken fakturaren amaiera, jaulkipenera arteko egunak, metaketa eta izena."
           }
         },
-        "datos": {
-          "title": "Aldatu hornidurako datuak",
+        "comparativa": {
+          "title": "Alderatu tarifak eta CNMC",
           "data": {
-            "name": "Izena",
+            "codigo_postal": "Posta-kodea",
+            "segunda_opinion_cnmc": "Egiaztatu faktura bakoitza CNMCrekin",
+            "comparar_mensual": "Alderatu tarifak hilero",
+            "comparar_fin_de_mes": "Osatu konparaketen historikoa hilabete-amaieran"
+          },
+          "data_description": {
+            "codigo_postal": "Aukerakoa: beheko aukeretarako baino ez da behar, datuak CNMCra bidaltzen baitituzte. «Alderatu tarifak» aukerak posta-kodea, potentziak eta aldi bakoitzeko urteko kWh-ak bidaltzen ditu. «Egiaztatu faktura bakoitza» aukerak, gainera, aldiko orduz orduko kontsumoa eta bonu mota bidaltzen ditu. Aukera horiek gabe, ez da ezer bidaltzen.",
+            "segunda_opinion_cnmc": "Benetako faktura bat sartzean, integrazioak faktura bera eskatzen dio CNMCren simulatzaile ofizialari (fakturako kontagailuaren kWh-ekin), eta bat ez badator, abisatu egiten dizu. Aldiko orduz orduko kontsumoa, potentziak, bonu mota eta posta-kodea bidaltzen dira (CUPS bidali gabe). Posta-kodea behar du.",
+            "comparar_mensual": "Hilabete bakoitzeko 2an, zure azken 12 hilabeteak CNMCren eskaintzekin alderatzen ditu eta jakinarazpen bat uzten du. Posta-kodea behar du.",
+            "comparar_fin_de_mes": "Osatu historikoa: hilabetean ez bada alderatu, azken egunean alderatzen du (21:43an), jakinarazpenik eta bidalketarik gabe, txarteleko konparaketen historikoa betetzeko soilik. «Alderatu tarifak hilero» aukerak bidaltzen duen gauza bera bidaltzen dio CNMCri. Posta-kodea behar du."
+          },
+          "sections": {
+            "envio": {
+              "name": "Konparaketaren bidalketa",
+              "data": {
+                "comparador_destino": "Tarifen konparaketaren helmuga",
+                "comparador_envio": "Noiz bidali",
+                "comparador_umbral_eur": "Bidaltzeko gutxieneko aurrezpena (€/urte)",
+                "comparador_formato": "Mezuaren formatua"
+              },
+              "data_description": {
+                "comparador_destino": "Aukerakoa. notify entitate bat (Telegram txat bat, mugikorra…). Telegramerako, Telegram bot integrazioa konfiguratuta egon behar da Home Assistant-en. Home Assistant-en jakinarazpenaz gain, konparaketa (botoia edo hilerokoa) hara ere bidaltzen da.",
+                "comparador_umbral_eur": "«Aurrezten duen eskaintza bat badago soilik» aukerarekin bakarrik: eskaintza onenak hau baino gehiago aurreztu behar du urtean."
+              }
+            }
+          }
+        },
+        "facturas": {
+          "title": "Gordetako fakturak eta unekoa",
+          "data": {
+            "conservar_facturas": "Gordetzen diren faktura-hilabeteak",
+            "factura_en_curso": "Uneko faktura"
+          },
+          "data_description": {
+            "conservar_facturas": "13 eta 120 artean. 13tik gorakoak esportatzeko eta urteko laburpenerako bakarrik gordetzen dira: kalkuluek beti azken 13ak erabiltzen dituzte. Jaisten baduzu eta fakturak soberan badaude, ezabatu aurretik abisatzen da.",
+            "factura_en_curso": "Iturriak azken orduak argitaratu ez dituen bitartean (Datadisek 1-5 egun behar ditu): zenbatetsi zure azken asteetako kontsumoarekin (behin-behineko zifrak, ≈ ikurrarekin markatuta) edo erakutsi jasotakoa soilik («datuak … arte»). Itxierako aurreikuspenak beti zenbatesten ditu, eta geratzen diren kWh hobaridunek gastatutzat hartzen dituzte."
+          }
+        },
+        "contrato": {
+          "title": "Kontratua eta gizarte-bonua",
+          "data": {
             "potencia_p1_kw": "Kontratatutako potentzia P1 (puntakoa)",
             "potencia_p2_kw": "Kontratatutako potentzia P2 (harana)",
             "bono": "Gizarte-bonua",
             "categoria": "Bizikidetza-unitatea",
+            "alquiler_contador_eur_mes": "Kontagailuaren alokairua (€/hilabete)"
+          },
+          "data_description": {
+            "potencia_p1_kw": "0,1 eta 15 kW artean.",
+            "potencia_p2_kw": "0,1 eta 15 kW artean.",
+            "categoria": "Deskontudun kWh-en urteko muga finkatzen du (897/2017 ED). Derrigorrezkoa gizarte-bonuarekin.",
+            "alquiler_contador_eur_mes": "0 eta 5 € artean."
+          }
+        },
+        "consumo": {
+          "title": "Kontsumoaren iturria",
+          "data": {
             "tipo_fuente": "Kontsumoaren iturria"
           },
           "data_description": {
-            "categoria": "Deskontudun kWh-en urteko muga finkatzen du (897/2017 ED). Derrigorrezkoa gizarte-bonuarekin.",
-            "tipo_fuente": "Orduz orduko kontsumoa nondik ateratzen den. Datadisekin, azken zifrak behin-behinekoak dira (Datadisek egun batzuetako atzerapenarekin argitaratzen du). Iturririk gabe, uneko faktura azken benetako fakturan oinarritutako gutxi gorabeherako aurreikuspena da, eta ez dago gaurko kosturik, ezta geratzen diren kWh hobaridunik ere.",
-            "potencia_p1_kw": "0,1 eta 15 kW artean.",
-            "potencia_p2_kw": "0,1 eta 15 kW artean."
+            "tipo_fuente": "Orduz orduko kontsumoa nondik ateratzen den. Datadisekin, azken zifrak behin-behinekoak dira (Datadisek egun batzuetako atzerapenarekin argitaratzen du). Iturririk gabe, uneko faktura azken benetako fakturan oinarritutako gutxi gorabeherako aurreikuspena da, eta ez dago gaurko kosturik, ezta geratzen diren kWh hobaridunik ere."
+          }
+        },
+        "periodo": {
+          "title": "Aldiaren doikuntzak",
+          "description": "Azken fakturaren amaiera-datak finkatzen du uneko fakturazio-aldia. Ez badakizu, utzi hutsik: lehen faktura bateratzean doitu ahal izango da.",
+          "data": {
+            "fin_ultima_factura": "Azken fakturaren amaiera",
+            "dias_hasta_emision": "Aldiaren amaieratik jaulkipenera arteko egunak",
+            "arrastre_inicial_kwh": "Metatutako deskontudun kWh-ak (metaketa)",
+            "name": "Izena"
+          },
+          "data_description": {
+            "fin_ultima_factura": "Azken fakturaren amaiera: uneko aldiaren hasiera da. Birkonfiguratzean, orain indarrean dagoena proposatzen da; aldatzen baduzu, uneko aldia egun horretan hasiko da (baita atzerantz ere), eta ondorengo aldi zenbatetsiak berriro kalkulatuko dira.",
+            "dias_hasta_emision": "0 eta 30 egun artean.",
+            "arrastre_inicial_kwh": "Azken 12 hilabeteetan soberan geratu zitzaizkizun eta oraindik gastatu ez dituzun kWh hobaridunak. Ez badakizu, utzi 0: fakturak bateratzean zuzenduko da."
           }
         },
         "fuente": {
@@ -568,40 +646,6 @@
           "description": "Aukeratu neurgailua: edozein markatako energia metatuko edozein sentsore (kWh edo Wh, total edo total_increasing): Shelly, Emporia, IoTaWatt, P1/DSMR irakurgailua, Tuya/Zigbee pintza, utility_meter bat edo Riemann integrazio bat… Aukera aurreratuan, orduko kurba inportatzen duen kanpo-estatistika bat.",
           "data": {
             "fuente": "Iturria"
-          }
-        },
-        "factura": {
-          "title": "Faktura",
-          "description": "Azken fakturaren amaiera-datak finkatzen du uneko fakturazio-aldia. Ez badakizu, utzi hutsik: lehen faktura bateratzean doitu ahal izango da.",
-          "data": {
-            "fin_ultima_factura": "Azken fakturaren amaiera",
-            "dias_hasta_emision": "Aldiaren amaieratik jaulkipenera arteko egunak",
-            "alquiler_contador_eur_mes": "Kontagailuaren alokairua (€/hilabete)",
-            "arrastre_inicial_kwh": "Metatutako deskontudun kWh-ak (metaketa)",
-            "codigo_postal": "Posta-kodea (CNMCren aukeretarako)",
-            "comparar_mensual": "Alderatu tarifak hilero",
-            "comparar_fin_de_mes": "Osatu konparaketen historikoa hilabete-amaieran",
-            "segunda_opinion_cnmc": "Egiaztatu faktura bakoitza CNMCrekin",
-            "comparador_destino": "Tarifen konparaketaren helmuga",
-            "comparador_envio": "Noiz bidali",
-            "comparador_umbral_eur": "Bidaltzeko gutxieneko aurrezpena (€/urte)",
-            "comparador_formato": "Mezuaren formatua",
-            "factura_en_curso": "Uneko faktura",
-            "conservar_facturas": "Gordetzen diren faktura-hilabeteak"
-          },
-          "data_description": {
-            "arrastre_inicial_kwh": "Azken 12 hilabeteetan soberan geratu zitzaizkizun eta oraindik gastatu ez dituzun kWh hobaridunak. Ez badakizu, utzi 0: fakturak bateratzean zuzenduko da.",
-            "codigo_postal": "Aukerakoa: beheko aukeretarako baino ez da behar, datuak CNMCra bidaltzen baitituzte. «Alderatu tarifak» aukerak posta-kodea, potentziak eta aldi bakoitzeko urteko kWh-ak bidaltzen ditu. «Egiaztatu faktura bakoitza» aukerak, gainera, aldiko orduz orduko kontsumoa eta bonu mota bidaltzen ditu. Aukera horiek gabe, ez da ezer bidaltzen.",
-            "comparar_mensual": "Hilabete bakoitzeko 2an, zure azken 12 hilabeteak CNMCren eskaintzekin alderatzen ditu eta jakinarazpen bat uzten du. Posta-kodea behar du.",
-            "comparar_fin_de_mes": "Osatu historikoa: hilabetean ez bada alderatu, azken egunean alderatzen du (21:43an), jakinarazpenik eta bidalketarik gabe, txarteleko konparaketen historikoa betetzeko soilik. «Alderatu tarifak hilero» aukerak bidaltzen duen gauza bera bidaltzen dio CNMCri. Posta-kodea behar du.",
-            "segunda_opinion_cnmc": "Benetako faktura bat sartzean, integrazioak faktura bera eskatzen dio CNMCren simulatzaile ofizialari (fakturako kontagailuaren kWh-ekin), eta bat ez badator, abisatu egiten dizu. Aldiko orduz orduko kontsumoa, potentziak, bonu mota eta posta-kodea bidaltzen dira (CUPS bidali gabe). Posta-kodea behar du.",
-            "comparador_destino": "Aukerakoa. notify entitate bat (Telegram txat bat, mugikorra…). Telegramerako, Telegram bot integrazioa konfiguratuta egon behar da Home Assistant-en. Home Assistant-en jakinarazpenaz gain, konparaketa (botoia edo hilerokoa) hara ere bidaltzen da.",
-            "comparador_umbral_eur": "«Aurrezten duen eskaintza bat badago soilik» aukerarekin bakarrik: eskaintza onenak hau baino gehiago aurreztu behar du urtean.",
-            "fin_ultima_factura": "Azken fakturaren amaiera: uneko aldiaren hasiera da. Birkonfiguratzean, orain indarrean dagoena proposatzen da; aldatzen baduzu, uneko aldia egun horretan hasiko da (baita atzerantz ere), eta ondorengo aldi zenbatetsiak berriro kalkulatuko dira.",
-            "dias_hasta_emision": "0 eta 30 egun artean.",
-            "alquiler_contador_eur_mes": "0 eta 5 € artean.",
-            "factura_en_curso": "Iturriak azken orduak argitaratu ez dituen bitartean (Datadisek 1-5 egun behar ditu): zenbatetsi zure azken asteetako kontsumoarekin (behin-behineko zifrak, ≈ ikurrarekin markatuta) edo erakutsi jasotakoa soilik («datuak … arte»). Itxierako aurreikuspenak beti zenbatesten ditu, eta geratzen diren kWh hobaridunek gastatutzat hartzen dituzte.",
-            "conservar_facturas": "13 eta 120 artean. 13tik gorakoak esportatzeko eta urteko laburpenerako bakarrik gordetzen dira: kalkuluek beti azken 13ak erabiltzen dituzte. Jaisten baduzu eta fakturak soberan badaude, ezabatu aurretik abisatzen da."
           }
         },
         "recorte_facturas": {
@@ -712,7 +756,7 @@
         "rango_dias_emision": "0 eta 30 egun artean egon behar du.",
         "rango_arrastre": "0 eta 5000 kWh artean egon behar du.",
         "rango_alquiler": "Hilean 0 eta 5 € artean egon behar du.",
-        "rango_umbral": "Urtean 0 eta 5000 € artean egon behar du.",
+        "rango_umbral": "Gutxieneko aurrezpenak urtean 0 eta 5000 € artean egon behar du.",
         "rango_kwh": "0 eta 100000 kWh artean egon behar du.",
         "rango_total": "0 eta 100000 € artean egon behar du.",
         "rango_conservar": "13 eta 120 artean egon behar du.",
@@ -744,28 +788,51 @@
           "description": "Mezu bat goizean, gaurko prezioekin, eta beste bat gauean, biharko prezioekin gaurkoekin alderatuta, emojiz egindako barra-grafiko gisa.",
           "data": {
             "destino": "Helmuga",
-            "suministro": "Hornidura (kontsumoa eta faktura)",
-            "hoy_activo": "Bidali gaurko laburpena",
-            "hoy_hora": "Gaurko laburpenaren ordua",
-            "manana_activo": "Bidali biharko laburpena",
-            "manana_hora": "Biharko laburpenaren ordua",
-            "franjas_hoy": "Gaurko tarte onenak",
-            "franjas_manana": "Biharko tarte onenak",
-            "duracion_franja": "Tarte bakoitzaren orduak",
-            "incluir_consumo": "Barne hartu gaurko kontsumoa eta kostua",
-            "incluir_factura": "Barne hartu uneko faktura",
-            "color_valle": "Kolorea haran-egunetan",
-            "mostrar_periodo": "Adierazi ordu bakoitzaren aldia (lanegunak)",
-            "formato_tabla": "Taularen formatua",
-            "resto_hoy": "Gauean, barne hartu gaur geratzen diren orduak"
+            "suministro": "Hornidura (kontsumoa eta faktura)"
           },
           "data_description": {
-            "destino": "Edozein jakinarazpen-entitate. Telegramerako, konfiguratu lehenago Telegram bot integrazioa Home Assistant-en (jakinarazpen-entitate bat sortzen du baimendutako txat bakoitzeko); mezua formatuarekin doa (zutabe lerrokatuak), eta ez da txataren IDa idatzi behar.",
-            "manana_hora": "ESIOSek 20:20 aldera argitaratzen ditu biharko prezioak. Oraindik ez badaude, 10 minuturo saiatzen da berriro 23:00ak arte.",
-            "color_valle": "Asteburuetan eta jaiegunetan egun osoa da harana: «lanegunak» aukerarekin, haien orduak aurreko 5 lanegunekin alderatuta koloreztatzen dira.",
-            "mostrar_periodo": "Orduaren ondoren, P puntakoa, L laua edo H harana. Asteburuetan eta jaiegunetan egun osoa da harana, eta ez da adierazten.",
-            "formato_tabla": "Ordu bakoitza nola marrazten den. «Bi zutabe» formatuan ez dira sartzen gaurkoarekiko geziak.",
-            "resto_hoy": "Biharko 24 orduen aurretik, gaur geratzen direnak, alderatzeko. Gaurkoarekiko geziak berdin agertzen dira."
+            "destino": "Edozein jakinarazpen-entitate. Telegramerako, konfiguratu lehenago Telegram bot integrazioa Home Assistant-en (jakinarazpen-entitate bat sortzen du baimendutako txat bakoitzeko); mezua formatuarekin doa (zutabe lerrokatuak), eta ez da txataren IDa idatzi behar."
+          },
+          "sections": {
+            "cuando": {
+              "name": "Noiz bidaltzen den",
+              "data": {
+                "hoy_activo": "Bidali gaurko laburpena",
+                "hoy_hora": "Gaurko laburpenaren ordua",
+                "manana_activo": "Bidali biharko laburpena",
+                "manana_hora": "Biharko laburpenaren ordua"
+              },
+              "data_description": {
+                "manana_hora": "ESIOSek 20:20 aldera argitaratzen ditu biharko prezioak. Oraindik ez badaude, 10 minuturo saiatzen da berriro 23:00ak arte."
+              }
+            },
+            "contenido": {
+              "name": "Zer barne hartzen duen",
+              "data": {
+                "franjas_hoy": "Gaurko tarte onenak",
+                "franjas_manana": "Biharko tarte onenak",
+                "duracion_franja": "Tarte bakoitzaren orduak",
+                "incluir_consumo": "Barne hartu gaurko kontsumoa eta kostua",
+                "incluir_factura": "Barne hartu uneko faktura",
+                "resto_hoy": "Gauean, barne hartu gaur geratzen diren orduak"
+              },
+              "data_description": {
+                "resto_hoy": "Biharko 24 orduen aurretik, gaur geratzen direnak, alderatzeko. Gaurkoarekiko geziak berdin agertzen dira."
+              }
+            },
+            "aspecto": {
+              "name": "Taularen itxura",
+              "data": {
+                "formato_tabla": "Taularen formatua",
+                "mostrar_periodo": "Adierazi ordu bakoitzaren aldia (lanegunak)",
+                "color_valle": "Kolorea haran-egunetan"
+              },
+              "data_description": {
+                "formato_tabla": "Ordu bakoitza nola marrazten den. «Bi zutabe» formatuan ez dira sartzen gaurkoarekiko geziak.",
+                "mostrar_periodo": "Orduaren ondoren, P puntakoa, L laua edo H harana. Asteburuetan eta jaiegunetan egun osoa da harana, eta ez da adierazten.",
+                "color_valle": "Asteburuetan eta jaiegunetan egun osoa da harana: «lanegunak» aukerarekin, haien orduak aurreko 5 lanegunekin alderatuta koloreztatzen dira."
+              }
+            }
           }
         },
         "reconfigure": {
@@ -773,28 +840,51 @@
           "description": "Mezu bat goizean, gaurko prezioekin, eta beste bat gauean, biharko prezioekin gaurkoekin alderatuta, emojiz egindako barra-grafiko gisa.",
           "data": {
             "destino": "Helmuga",
-            "suministro": "Hornidura (kontsumoa eta faktura)",
-            "hoy_activo": "Bidali gaurko laburpena",
-            "hoy_hora": "Gaurko laburpenaren ordua",
-            "manana_activo": "Bidali biharko laburpena",
-            "manana_hora": "Biharko laburpenaren ordua",
-            "franjas_hoy": "Gaurko tarte onenak",
-            "franjas_manana": "Biharko tarte onenak",
-            "duracion_franja": "Tarte bakoitzaren orduak",
-            "incluir_consumo": "Barne hartu gaurko kontsumoa eta kostua",
-            "incluir_factura": "Barne hartu uneko faktura",
-            "color_valle": "Kolorea haran-egunetan",
-            "mostrar_periodo": "Adierazi ordu bakoitzaren aldia (lanegunak)",
-            "formato_tabla": "Taularen formatua",
-            "resto_hoy": "Gauean, barne hartu gaur geratzen diren orduak"
+            "suministro": "Hornidura (kontsumoa eta faktura)"
           },
           "data_description": {
-            "destino": "Edozein jakinarazpen-entitate. Telegramerako, konfiguratu lehenago Telegram bot integrazioa Home Assistant-en (jakinarazpen-entitate bat sortzen du baimendutako txat bakoitzeko); mezua formatuarekin doa (zutabe lerrokatuak), eta ez da txataren IDa idatzi behar.",
-            "manana_hora": "ESIOSek 20:20 aldera argitaratzen ditu biharko prezioak. Oraindik ez badaude, 10 minuturo saiatzen da berriro 23:00ak arte.",
-            "color_valle": "Asteburuetan eta jaiegunetan egun osoa da harana: «lanegunak» aukerarekin, haien orduak aurreko 5 lanegunekin alderatuta koloreztatzen dira.",
-            "mostrar_periodo": "Orduaren ondoren, P puntakoa, L laua edo H harana. Asteburuetan eta jaiegunetan egun osoa da harana, eta ez da adierazten.",
-            "formato_tabla": "Ordu bakoitza nola marrazten den. «Bi zutabe» formatuan ez dira sartzen gaurkoarekiko geziak.",
-            "resto_hoy": "Biharko 24 orduen aurretik, gaur geratzen direnak, alderatzeko. Gaurkoarekiko geziak berdin agertzen dira."
+            "destino": "Edozein jakinarazpen-entitate. Telegramerako, konfiguratu lehenago Telegram bot integrazioa Home Assistant-en (jakinarazpen-entitate bat sortzen du baimendutako txat bakoitzeko); mezua formatuarekin doa (zutabe lerrokatuak), eta ez da txataren IDa idatzi behar."
+          },
+          "sections": {
+            "cuando": {
+              "name": "Noiz bidaltzen den",
+              "data": {
+                "hoy_activo": "Bidali gaurko laburpena",
+                "hoy_hora": "Gaurko laburpenaren ordua",
+                "manana_activo": "Bidali biharko laburpena",
+                "manana_hora": "Biharko laburpenaren ordua"
+              },
+              "data_description": {
+                "manana_hora": "ESIOSek 20:20 aldera argitaratzen ditu biharko prezioak. Oraindik ez badaude, 10 minuturo saiatzen da berriro 23:00ak arte."
+              }
+            },
+            "contenido": {
+              "name": "Zer barne hartzen duen",
+              "data": {
+                "franjas_hoy": "Gaurko tarte onenak",
+                "franjas_manana": "Biharko tarte onenak",
+                "duracion_franja": "Tarte bakoitzaren orduak",
+                "incluir_consumo": "Barne hartu gaurko kontsumoa eta kostua",
+                "incluir_factura": "Barne hartu uneko faktura",
+                "resto_hoy": "Gauean, barne hartu gaur geratzen diren orduak"
+              },
+              "data_description": {
+                "resto_hoy": "Biharko 24 orduen aurretik, gaur geratzen direnak, alderatzeko. Gaurkoarekiko geziak berdin agertzen dira."
+              }
+            },
+            "aspecto": {
+              "name": "Taularen itxura",
+              "data": {
+                "formato_tabla": "Taularen formatua",
+                "mostrar_periodo": "Adierazi ordu bakoitzaren aldia (lanegunak)",
+                "color_valle": "Kolorea haran-egunetan"
+              },
+              "data_description": {
+                "formato_tabla": "Ordu bakoitza nola marrazten den. «Bi zutabe» formatuan ez dira sartzen gaurkoarekiko geziak.",
+                "mostrar_periodo": "Orduaren ondoren, P puntakoa, L laua edo H harana. Asteburuetan eta jaiegunetan egun osoa da harana, eta ez da adierazten.",
+                "color_valle": "Asteburuetan eta jaiegunetan egun osoa da harana: «lanegunak» aukerarekin, haien orduak aurreko 5 lanegunekin alderatuta koloreztatzen dira."
+              }
+            }
           }
         }
       },
@@ -802,9 +892,9 @@
         "reconfigure_successful": "Laburpena eguneratu da."
       },
       "error": {
-        "rango_franjas": "0 eta 6 artean egon behar du.",
-        "rango_duracion": "1 eta 6 ordu artean egon behar du.",
-        "hora_no_valida": "Ordu hori ez da baliozkoa."
+        "rango_franjas": "Tarte kopuruak 0 eta 6 artean egon behar du.",
+        "rango_duracion": "Tarte bakoitzeko orduek 1 eta 6 artean egon behar dute.",
+        "hora_no_valida": "Orduetako bat ez da baliozkoa."
       }
     },
     "datadis": {
@@ -836,6 +926,11 @@
             "importar_csv": "Inportatu datadis.es webguneko CSV bat",
             "historico": "Deskargatu historiko osoa",
             "cuenta": "Aldatu erabiltzailea edo pasahitza"
+          },
+          "menu_option_descriptions": {
+            "importar_csv": "Igo Datadisen webgunetik deskargatutako kontsumo-fitxategia.",
+            "historico": "Gehienez bi urteko orduko kontsumoa, atzeko planoan.",
+            "cuenta": "Eguneratu Datadis kontu honen sarbidea."
           }
         },
         "importar_csv": {
@@ -1044,7 +1139,7 @@
       "message": "Hornidurak ez du konparaketarako helmugarik: aukeratu hornidurako aukeretan."
     },
     "comparar_sin_codigo_postal": {
-      "message": "Hornidurako posta-kodea falta da: gehitu horniduraren ⚙ gurpil hortzdunarekin (Birkonfiguratu) tarifak alderatzeko."
+      "message": "Hornidurako posta-kodea falta da: gehitu horniduraren ⚙ gurpil hortzdunarekin (Birkonfiguratu → Alderatu tarifak eta CNMC) tarifak alderatzeko."
     },
     "comparar_sin_datos": {
       "message": "Oraindik ez dago itxitako faktura-aldirik: gutxienez bat behar da alderatzeko."

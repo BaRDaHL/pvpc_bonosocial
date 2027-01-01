@@ -432,11 +432,11 @@
     },
     "falta_fecha_factura": {
       "title": "Falta la data de l'última factura de «{suministro}»",
-      "description": "Per saber quin període s'està facturant cal la data de fi de l'última factura (la que apareix com a «del X al Y»: és Y). Afegeix-la a Configuració → Dispositius i serveis → PVPC + Bono Social → roda dentada ⚙ de «{suministro}» (Reconfigura)."
+      "description": "Per saber quin període s'està facturant cal la data de fi de l'última factura (la que apareix com a «del X al Y»: és Y). Afegeix-la a Configuració → Dispositius i serveis → PVPC + Bono Social → roda dentada ⚙ de «{suministro}» (Reconfigura → Ajustos del període)."
     },
     "dias_sin_factura": {
       "title": "Dies sense factura a «{suministro}»",
-      "description": "Entre dos períodes de factura de «{suministro}» queden dies que no cobreix cap factura: {huecos}. Aquests dies no compten a la comparativa de tarifes ni a l'arrossegament del bo social. Si tens la factura real que els cobreix, introdueix-la a Configuració → Dispositius i serveis → PVPC + Bono Social → roda dentada ⚙ de «{suministro}» (Reconfigura) → Factura real. L'avís desapareix quan no queden buits."
+      "description": "Entre dos períodes de factura de «{suministro}» queden dies que no cobreix cap factura: {huecos}. Aquests dies no compten a la comparativa de tarifes ni a l'arrossegament del bo social. Si tens la factura real que els cobreix, introdueix-la a Configuració → Dispositius i serveis → PVPC + Bono Social → roda dentada ⚙ de «{suministro}» (Reconfigura) → Afegir una factura. L'avís desapareix quan no queden buits."
     },
     "usar_estadistica_coste": {
       "title": "Fer servir el cost de PVPC + Bono Social al tauler d'Energia («{suministro}»)",
@@ -522,45 +522,123 @@
       "step": {
         "user": {
           "title": "Afegir subministrament",
-          "description": "Dades del contracte de llum d'aquest subministrament (PVPC amb la comercialitzadora de referència).",
+          "description": "Dades del contracte de llum d'aquest subministrament (PVPC amb la comercialitzadora de referència). La resta (comparar tarifes, factures desades…) es canvia després amb la roda dentada ⚙.",
           "data": {
             "name": "Nom",
             "potencia_p1_kw": "Potència contractada P1 (punta)",
             "potencia_p2_kw": "Potència contractada P2 (vall)",
             "bono": "Bo social",
             "categoria": "Unitat de convivència",
+            "alquiler_contador_eur_mes": "Lloguer del comptador (€/mes)",
             "tipo_fuente": "Font del consum"
           },
           "data_description": {
-            "categoria": "Fixa el límit anual de kWh amb descompte (RD 897/2017). Obligatòria amb bo social.",
-            "tipo_fuente": "D'on surt el consum hora a hora. Amb Datadis, les xifres recents són provisionals (Datadis publica amb dies de retard). Sense font, la factura en curs és una previsió aproximada a partir de l'última factura real, i no hi ha cost d'avui ni kWh bonificables restants.",
             "potencia_p1_kw": "Entre 0,1 i 15 kW.",
-            "potencia_p2_kw": "Entre 0,1 i 15 kW."
+            "potencia_p2_kw": "Entre 0,1 i 15 kW.",
+            "categoria": "Fixa el límit anual de kWh amb descompte (RD 897/2017). Obligatòria amb bo social.",
+            "alquiler_contador_eur_mes": "Entre 0 i 5 €.",
+            "tipo_fuente": "D'on surt el consum hora a hora. Amb Datadis, les xifres recents són provisionals (Datadis publica amb dies de retard). Sense font, la factura en curs és una previsió aproximada a partir de l'última factura real, i no hi ha cost d'avui ni kWh bonificables restants."
           }
         },
         "reconfigure": {
           "title": "Subministrament",
           "description": "Què vols fer?",
           "menu_options": {
-            "factura_real": "Introduir la factura real",
-            "datos": "Canviar les dades del subministrament"
+            "factura_real": "Afegir una factura",
+            "comparativa": "Comparar tarifes i CNMC",
+            "facturas": "Factures desades i en curs",
+            "contrato": "Contracte i bo social",
+            "consumo": "Font del consum",
+            "periodo": "Ajustos del període"
+          },
+          "menu_option_descriptions": {
+            "factura_real": "PDF, ZIP amb diverses, CSV exportat o a mà.",
+            "comparativa": "Codi postal, comparació mensual, enviaments i comprovació de factures.",
+            "facturas": "Quants mesos es conserven i com s'estima la factura en curs.",
+            "contrato": "Potències, bo, unitat de convivència i lloguer del comptador.",
+            "consumo": "Comptador, Datadis o tots dos, i la memòria del Shelly.",
+            "periodo": "Avançat: fi de l'última factura, dies fins a l'emissió, arrossegament i nom."
           }
         },
-        "datos": {
-          "title": "Canviar les dades del subministrament",
+        "comparativa": {
+          "title": "Comparar tarifes i CNMC",
           "data": {
-            "name": "Nom",
+            "codigo_postal": "Codi postal",
+            "segunda_opinion_cnmc": "Comprovar cada factura amb la CNMC",
+            "comparar_mensual": "Comparar tarifes cada mes",
+            "comparar_fin_de_mes": "Completar l'històric de comparatives a final de mes"
+          },
+          "data_description": {
+            "codigo_postal": "Opcional: només cal per a les opcions de sota, que envien dades a la CNMC. Comparar tarifes envia el codi postal, les potències i els kWh anuals per període. Comprovar cada factura també envia el consum hora a hora del període i el tipus de bo. Sense aquestes opcions no s'envia res.",
+            "segunda_opinion_cnmc": "En introduir una factura real, la integració demana la mateixa factura al simulador oficial de la CNMC (amb els kWh del comptador de la factura) i t'avisa si no quadra. S'envien el consum hora a hora del període, les potències, el tipus de bo i el codi postal (sense CUPS). Necessita el codi postal.",
+            "comparar_mensual": "El dia 2 de cada mes compara els teus últims 12 mesos amb les ofertes de la CNMC i deixa una notificació. Necessita el codi postal.",
+            "comparar_fin_de_mes": "Completar l'històric: si durant el mes no s'ha comparat, compara l'últim dia (a les 21:43) sense notificació ni enviament, només per omplir l'històric de comparatives de la targeta. Envia a la CNMC el mateix que «Comparar tarifes cada mes». Necessita el codi postal."
+          },
+          "sections": {
+            "envio": {
+              "name": "Enviament de la comparativa",
+              "data": {
+                "comparador_destino": "Enviar la comparativa de tarifes a",
+                "comparador_envio": "Quan enviar-la",
+                "comparador_umbral_eur": "Estalvi mínim per enviar-la (€/any)",
+                "comparador_formato": "Format del missatge"
+              },
+              "data_description": {
+                "comparador_destino": "Opcional. Una entitat notify (un xat de Telegram, el mòbil…). Per a Telegram cal tenir configurada la integració Telegram bot a Home Assistant. A més de la notificació de Home Assistant, la comparativa (botó o mensual) també s'envia aquí.",
+                "comparador_umbral_eur": "Només amb «Només si hi ha una oferta que estalviï»: la millor oferta ha d'estalviar més que això a l'any."
+              }
+            }
+          }
+        },
+        "facturas": {
+          "title": "Factures desades i en curs",
+          "data": {
+            "conservar_facturas": "Mesos de factures que es conserven",
+            "factura_en_curso": "Factura en curs"
+          },
+          "data_description": {
+            "conservar_facturas": "Entre 13 i 120. Les que passin de 13 només es desen per exportar-les i per al resum per any: els càlculs fan servir sempre les 13 últimes. Si l'abaixes i sobren factures, s'avisa abans d'esborrar-les.",
+            "factura_en_curso": "Mentre la font no ha publicat les últimes hores (Datadis triga d'1 a 5 dies): estimar-les amb el teu consum de les últimes setmanes (xifres provisionals, marcades amb ≈) o mostrar només el que s'ha rebut («dades fins a …»). La previsió al tancament sempre les estima, i els kWh bonificables restants les compten com a gastades."
+          }
+        },
+        "contrato": {
+          "title": "Contracte i bo social",
+          "data": {
             "potencia_p1_kw": "Potència contractada P1 (punta)",
             "potencia_p2_kw": "Potència contractada P2 (vall)",
             "bono": "Bo social",
             "categoria": "Unitat de convivència",
+            "alquiler_contador_eur_mes": "Lloguer del comptador (€/mes)"
+          },
+          "data_description": {
+            "potencia_p1_kw": "Entre 0,1 i 15 kW.",
+            "potencia_p2_kw": "Entre 0,1 i 15 kW.",
+            "categoria": "Fixa el límit anual de kWh amb descompte (RD 897/2017). Obligatòria amb bo social.",
+            "alquiler_contador_eur_mes": "Entre 0 i 5 €."
+          }
+        },
+        "consumo": {
+          "title": "Font del consum",
+          "data": {
             "tipo_fuente": "Font del consum"
           },
           "data_description": {
-            "categoria": "Fixa el límit anual de kWh amb descompte (RD 897/2017). Obligatòria amb bo social.",
-            "tipo_fuente": "D'on surt el consum hora a hora. Amb Datadis, les xifres recents són provisionals (Datadis publica amb dies de retard). Sense font, la factura en curs és una previsió aproximada a partir de l'última factura real, i no hi ha cost d'avui ni kWh bonificables restants.",
-            "potencia_p1_kw": "Entre 0,1 i 15 kW.",
-            "potencia_p2_kw": "Entre 0,1 i 15 kW."
+            "tipo_fuente": "D'on surt el consum hora a hora. Amb Datadis, les xifres recents són provisionals (Datadis publica amb dies de retard). Sense font, la factura en curs és una previsió aproximada a partir de l'última factura real, i no hi ha cost d'avui ni kWh bonificables restants."
+          }
+        },
+        "periodo": {
+          "title": "Ajustos del període",
+          "description": "La data de fi de l'última factura fixa el període de facturació en curs. Si no la saps, deixa-la buida: es podrà ajustar en conciliar la primera factura.",
+          "data": {
+            "fin_ultima_factura": "Fi de l'última factura",
+            "dias_hasta_emision": "Dies entre la fi del període i l'emissió",
+            "arrastre_inicial_kwh": "kWh amb descompte acumulats (arrossegament)",
+            "name": "Nom"
+          },
+          "data_description": {
+            "fin_ultima_factura": "Fi de l'última factura: és l'inici del període en curs. En reconfigurar es proposa el que regeix ara; si el canvies, el període en curs passa a començar aquell dia (també cap enrere) i es recalculen els períodes estimats posteriors.",
+            "dias_hasta_emision": "Entre 0 i 30 dies.",
+            "arrastre_inicial_kwh": "Els kWh bonificables que et van sobrar en els últims 12 mesos i que encara no has gastat. Si no ho saps, deixa 0: es corregirà en conciliar les factures."
           }
         },
         "fuente": {
@@ -568,40 +646,6 @@
           "description": "Tria el mesurador: qualsevol sensor d'energia acumulada (kWh o Wh, total o total_increasing) de qualsevol marca (Shelly, Emporia, IoTaWatt, lector P1/DSMR, pinça Tuya/Zigbee, un utility_meter o una integració de Riemann…). A l'opció avançada, una estadística externa que importi la corba horària.",
           "data": {
             "fuente": "Font"
-          }
-        },
-        "factura": {
-          "title": "Factura",
-          "description": "La data de fi de l'última factura fixa el període de facturació en curs. Si no la saps, deixa-la buida: es podrà ajustar en conciliar la primera factura.",
-          "data": {
-            "fin_ultima_factura": "Fi de l'última factura",
-            "dias_hasta_emision": "Dies entre la fi del període i l'emissió",
-            "alquiler_contador_eur_mes": "Lloguer del comptador (€/mes)",
-            "arrastre_inicial_kwh": "kWh amb descompte acumulats (arrossegament)",
-            "codigo_postal": "Codi postal (per a les opcions de la CNMC)",
-            "comparar_mensual": "Comparar tarifes cada mes",
-            "comparar_fin_de_mes": "Completar l'històric de comparatives a final de mes",
-            "segunda_opinion_cnmc": "Comprovar cada factura amb la CNMC",
-            "comparador_destino": "Enviar la comparativa de tarifes a",
-            "comparador_envio": "Quan enviar-la",
-            "comparador_umbral_eur": "Estalvi mínim per enviar-la (€/any)",
-            "comparador_formato": "Format del missatge",
-            "factura_en_curso": "Factura en curs",
-            "conservar_facturas": "Mesos de factures que es conserven"
-          },
-          "data_description": {
-            "arrastre_inicial_kwh": "Els kWh bonificables que et van sobrar en els últims 12 mesos i que encara no has gastat. Si no ho saps, deixa 0: es corregirà en conciliar les factures.",
-            "codigo_postal": "Opcional: només cal per a les opcions de sota, que envien dades a la CNMC. Comparar tarifes envia el codi postal, les potències i els kWh anuals per període. Comprovar cada factura també envia el consum hora a hora del període i el tipus de bo. Sense aquestes opcions no s'envia res.",
-            "comparar_mensual": "El dia 2 de cada mes compara els teus últims 12 mesos amb les ofertes de la CNMC i deixa una notificació. Necessita el codi postal.",
-            "comparar_fin_de_mes": "Completar l'històric: si durant el mes no s'ha comparat, compara l'últim dia (a les 21:43) sense notificació ni enviament, només per omplir l'històric de comparatives de la targeta. Envia a la CNMC el mateix que «Comparar tarifes cada mes». Necessita el codi postal.",
-            "segunda_opinion_cnmc": "En introduir una factura real, la integració demana la mateixa factura al simulador oficial de la CNMC (amb els kWh del comptador de la factura) i t'avisa si no quadra. S'envien el consum hora a hora del període, les potències, el tipus de bo i el codi postal (sense CUPS). Necessita el codi postal.",
-            "comparador_destino": "Opcional. Una entitat notify (un xat de Telegram, el mòbil…). Per a Telegram cal tenir configurada la integració Telegram bot a Home Assistant. A més de la notificació de Home Assistant, la comparativa (botó o mensual) també s'envia aquí.",
-            "comparador_umbral_eur": "Només amb «Només si hi ha una oferta que estalviï»: la millor oferta ha d'estalviar més que això a l'any.",
-            "fin_ultima_factura": "Fi de l'última factura: és l'inici del període en curs. En reconfigurar es proposa el que regeix ara; si el canvies, el període en curs passa a començar aquell dia (també cap enrere) i es recalculen els períodes estimats posteriors.",
-            "dias_hasta_emision": "Entre 0 i 30 dies.",
-            "alquiler_contador_eur_mes": "Entre 0 i 5 €.",
-            "factura_en_curso": "Mentre la font no ha publicat les últimes hores (Datadis triga d'1 a 5 dies): estimar-les amb el teu consum de les últimes setmanes (xifres provisionals, marcades amb ≈) o mostrar només el que s'ha rebut («dades fins a …»). La previsió al tancament sempre les estima, i els kWh bonificables restants les compten com a gastades.",
-            "conservar_facturas": "Entre 13 i 120. Les que passin de 13 només es desen per exportar-les i per al resum per any: els càlculs fan servir sempre les 13 últimes. Si l'abaixes i sobren factures, s'avisa abans d'esborrar-les."
           }
         },
         "recorte_facturas": {
@@ -712,7 +756,7 @@
         "rango_dias_emision": "Ha d'estar entre 0 i 30 dies.",
         "rango_arrastre": "Ha d'estar entre 0 i 5000 kWh.",
         "rango_alquiler": "Ha d'estar entre 0 i 5 € al mes.",
-        "rango_umbral": "Ha d'estar entre 0 i 5000 € l'any.",
+        "rango_umbral": "L'estalvi mínim ha d'estar entre 0 i 5000 € l'any.",
         "rango_kwh": "Ha d'estar entre 0 i 100000 kWh.",
         "rango_total": "Ha d'estar entre 0 i 100000 €.",
         "rango_conservar": "Ha d'estar entre 13 i 120.",
@@ -744,28 +788,51 @@
           "description": "Un missatge al matí amb els preus d'avui i un altre al vespre amb els de demà comparats amb els d'avui, com a gràfic de barres fet amb emojis.",
           "data": {
             "destino": "Destinació",
-            "suministro": "Subministrament (consum i factura)",
-            "hoy_activo": "Enviar el resum d'avui",
-            "hoy_hora": "Hora del resum d'avui",
-            "manana_activo": "Enviar el resum de demà",
-            "manana_hora": "Hora del resum de demà",
-            "franjas_hoy": "Millors franges d'avui",
-            "franjas_manana": "Millors franges de demà",
-            "duracion_franja": "Hores de cada franja",
-            "incluir_consumo": "Incloure el consum i el cost d'avui",
-            "incluir_factura": "Incloure la factura en curs",
-            "color_valle": "Color als dies vall",
-            "mostrar_periodo": "Indicar el període de cada hora (dies feiners)",
-            "formato_tabla": "Format de la taula",
-            "resto_hoy": "Al vespre, incloure les hores que queden d'avui"
+            "suministro": "Subministrament (consum i factura)"
           },
           "data_description": {
-            "destino": "Qualsevol entitat de notificació. Per a Telegram, configura abans la integració Telegram bot a Home Assistant (crea una entitat de notificació per cada xat permès); el missatge va amb format (columnes alineades) i no cal escriure l'ID del xat.",
-            "manana_hora": "ESIOS publica els preus de demà cap a les 20:20. Si encara no hi són, es torna a provar cada 10 minuts fins a les 23:00.",
-            "color_valle": "Els caps de setmana i festius tot el dia és vall: amb «feiners», les seves hores es pinten comparant-les amb els 5 dies feiners anteriors.",
-            "mostrar_periodo": "Després de l'hora, P punta, Pl pla o V vall. Els caps de setmana i festius tot el dia és vall i no s'indica.",
-            "formato_tabla": "Com es dibuixa cada hora. A «Dues columnes» no hi caben les fletxes respecte a avui.",
-            "resto_hoy": "Abans de les 24 hores de demà, les que queden d'avui per comparar-les. Les fletxes respecte a avui surten igual."
+            "destino": "Qualsevol entitat de notificació. Per a Telegram, configura abans la integració Telegram bot a Home Assistant (crea una entitat de notificació per cada xat permès); el missatge va amb format (columnes alineades) i no cal escriure l'ID del xat."
+          },
+          "sections": {
+            "cuando": {
+              "name": "Quan s'envia",
+              "data": {
+                "hoy_activo": "Enviar el resum d'avui",
+                "hoy_hora": "Hora del resum d'avui",
+                "manana_activo": "Enviar el resum de demà",
+                "manana_hora": "Hora del resum de demà"
+              },
+              "data_description": {
+                "manana_hora": "ESIOS publica els preus de demà cap a les 20:20. Si encara no hi són, es torna a provar cada 10 minuts fins a les 23:00."
+              }
+            },
+            "contenido": {
+              "name": "Què inclou",
+              "data": {
+                "franjas_hoy": "Millors franges d'avui",
+                "franjas_manana": "Millors franges de demà",
+                "duracion_franja": "Hores de cada franja",
+                "incluir_consumo": "Incloure el consum i el cost d'avui",
+                "incluir_factura": "Incloure la factura en curs",
+                "resto_hoy": "Al vespre, incloure les hores que queden d'avui"
+              },
+              "data_description": {
+                "resto_hoy": "Abans de les 24 hores de demà, les que queden d'avui per comparar-les. Les fletxes respecte a avui surten igual."
+              }
+            },
+            "aspecto": {
+              "name": "Aspecte de la taula",
+              "data": {
+                "formato_tabla": "Format de la taula",
+                "mostrar_periodo": "Indicar el període de cada hora (dies feiners)",
+                "color_valle": "Color als dies vall"
+              },
+              "data_description": {
+                "formato_tabla": "Com es dibuixa cada hora. A «Dues columnes» no hi caben les fletxes respecte a avui.",
+                "mostrar_periodo": "Després de l'hora, P punta, Pl pla o V vall. Els caps de setmana i festius tot el dia és vall i no s'indica.",
+                "color_valle": "Els caps de setmana i festius tot el dia és vall: amb «feiners», les seves hores es pinten comparant-les amb els 5 dies feiners anteriors."
+              }
+            }
           }
         },
         "reconfigure": {
@@ -773,28 +840,51 @@
           "description": "Un missatge al matí amb els preus d'avui i un altre al vespre amb els de demà comparats amb els d'avui, com a gràfic de barres fet amb emojis.",
           "data": {
             "destino": "Destinació",
-            "suministro": "Subministrament (consum i factura)",
-            "hoy_activo": "Enviar el resum d'avui",
-            "hoy_hora": "Hora del resum d'avui",
-            "manana_activo": "Enviar el resum de demà",
-            "manana_hora": "Hora del resum de demà",
-            "franjas_hoy": "Millors franges d'avui",
-            "franjas_manana": "Millors franges de demà",
-            "duracion_franja": "Hores de cada franja",
-            "incluir_consumo": "Incloure el consum i el cost d'avui",
-            "incluir_factura": "Incloure la factura en curs",
-            "color_valle": "Color als dies vall",
-            "mostrar_periodo": "Indicar el període de cada hora (dies feiners)",
-            "formato_tabla": "Format de la taula",
-            "resto_hoy": "Al vespre, incloure les hores que queden d'avui"
+            "suministro": "Subministrament (consum i factura)"
           },
           "data_description": {
-            "destino": "Qualsevol entitat de notificació. Per a Telegram, configura abans la integració Telegram bot a Home Assistant (crea una entitat de notificació per cada xat permès); el missatge va amb format (columnes alineades) i no cal escriure l'ID del xat.",
-            "manana_hora": "ESIOS publica els preus de demà cap a les 20:20. Si encara no hi són, es torna a provar cada 10 minuts fins a les 23:00.",
-            "color_valle": "Els caps de setmana i festius tot el dia és vall: amb «feiners», les seves hores es pinten comparant-les amb els 5 dies feiners anteriors.",
-            "mostrar_periodo": "Després de l'hora, P punta, Pl pla o V vall. Els caps de setmana i festius tot el dia és vall i no s'indica.",
-            "formato_tabla": "Com es dibuixa cada hora. A «Dues columnes» no hi caben les fletxes respecte a avui.",
-            "resto_hoy": "Abans de les 24 hores de demà, les que queden d'avui per comparar-les. Les fletxes respecte a avui surten igual."
+            "destino": "Qualsevol entitat de notificació. Per a Telegram, configura abans la integració Telegram bot a Home Assistant (crea una entitat de notificació per cada xat permès); el missatge va amb format (columnes alineades) i no cal escriure l'ID del xat."
+          },
+          "sections": {
+            "cuando": {
+              "name": "Quan s'envia",
+              "data": {
+                "hoy_activo": "Enviar el resum d'avui",
+                "hoy_hora": "Hora del resum d'avui",
+                "manana_activo": "Enviar el resum de demà",
+                "manana_hora": "Hora del resum de demà"
+              },
+              "data_description": {
+                "manana_hora": "ESIOS publica els preus de demà cap a les 20:20. Si encara no hi són, es torna a provar cada 10 minuts fins a les 23:00."
+              }
+            },
+            "contenido": {
+              "name": "Què inclou",
+              "data": {
+                "franjas_hoy": "Millors franges d'avui",
+                "franjas_manana": "Millors franges de demà",
+                "duracion_franja": "Hores de cada franja",
+                "incluir_consumo": "Incloure el consum i el cost d'avui",
+                "incluir_factura": "Incloure la factura en curs",
+                "resto_hoy": "Al vespre, incloure les hores que queden d'avui"
+              },
+              "data_description": {
+                "resto_hoy": "Abans de les 24 hores de demà, les que queden d'avui per comparar-les. Les fletxes respecte a avui surten igual."
+              }
+            },
+            "aspecto": {
+              "name": "Aspecte de la taula",
+              "data": {
+                "formato_tabla": "Format de la taula",
+                "mostrar_periodo": "Indicar el període de cada hora (dies feiners)",
+                "color_valle": "Color als dies vall"
+              },
+              "data_description": {
+                "formato_tabla": "Com es dibuixa cada hora. A «Dues columnes» no hi caben les fletxes respecte a avui.",
+                "mostrar_periodo": "Després de l'hora, P punta, Pl pla o V vall. Els caps de setmana i festius tot el dia és vall i no s'indica.",
+                "color_valle": "Els caps de setmana i festius tot el dia és vall: amb «feiners», les seves hores es pinten comparant-les amb els 5 dies feiners anteriors."
+              }
+            }
           }
         }
       },
@@ -802,9 +892,9 @@
         "reconfigure_successful": "Resum actualitzat."
       },
       "error": {
-        "rango_franjas": "Ha d'estar entre 0 i 6.",
-        "rango_duracion": "Ha d'estar entre 1 i 6 hores.",
-        "hora_no_valida": "Aquesta hora no és vàlida."
+        "rango_franjas": "El nombre de franges ha d'estar entre 0 i 6.",
+        "rango_duracion": "Les hores de cada franja han d'estar entre 1 i 6.",
+        "hora_no_valida": "Una de les hores no és vàlida."
       }
     },
     "datadis": {
@@ -836,6 +926,11 @@
             "importar_csv": "Importar un CSV de datadis.es",
             "historico": "Descarregar l'històric complet",
             "cuenta": "Canviar l'usuari o la contrasenya"
+          },
+          "menu_option_descriptions": {
+            "importar_csv": "Puja el fitxer de consum descarregat del web de Datadis.",
+            "historico": "Fins a dos anys de consum horari, en segon pla.",
+            "cuenta": "Actualitza l'accés d'aquest compte de Datadis."
           }
         },
         "importar_csv": {
@@ -1044,7 +1139,7 @@
       "message": "El subministrament no té destinació per a la comparativa: tria-la a les opcions del subministrament."
     },
     "comparar_sin_codigo_postal": {
-      "message": "Falta el codi postal del subministrament: afegeix-lo amb la roda dentada ⚙ del subministrament (Reconfigura) per comparar tarifes."
+      "message": "Falta el codi postal del subministrament: afegeix-lo amb la roda dentada ⚙ del subministrament (Reconfigura → Comparar tarifes i CNMC) per comparar tarifes."
     },
     "comparar_sin_datos": {
       "message": "Encara no hi ha cap període de factura tancat: en cal almenys un per comparar."

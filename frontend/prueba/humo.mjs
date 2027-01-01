@@ -77,7 +77,9 @@ const casos = [
     legible: m,
   })),
   { nombre: "editor", ancho: 500, q: "", precio: "0,120", textos: [], editor: true },
-  { nombre: "anexo_dos_vistas", ancho: 1100, q: "anexo=1", precio: "0,120", textos: [], anexo: true },
+  { nombre: "sugerencia", ancho: 500, q: "", precio: "0,120", textos: [], sugerencia: true },
+  // En octubre: el aviso del bono social térmico solo sale de agosto a diciembre.
+  { nombre: "anexo_dos_vistas", ancho: 1100, q: "anexo=1", fijo: "2026-10-20T14:30:00+02:00", precio: "0,120", textos: [], anexo: true },
   // «Histórico»: tercer botón y su panel (a la derecha en escritorio, debajo en móvil), con datos y vacío.
   { nombre: "historico", ancho: 1100, q: "historico=1&subir=1", precio: "0,120", textos: [], historico: "datos" },
   { nombre: "historico_movil", ancho: 360, q: "historico=1&subir=1", precio: "0,120", textos: [], historico: "datos" },
@@ -343,6 +345,32 @@ for (const c of casos) {
       // La ventana va siempre: el editor ya no la ofrece.
       if (r.ayuda) mal.push("el editor aún ofrece la opción de la ventana");
     }
+  }
+  if (c.sugerencia) {
+    // HA 2026.6+: la tarjeta se propone para el sensor del precio y para ninguno más.
+    const r = await pag.evaluate(() => {
+      const { hass } = document.querySelector("pvpc-bono-social-card");
+      const ficha = window.customCards.find((x) => x.type === "pvpc-bono-social-card");
+      const nuestra = (translation_key) => ({ platform: "pvpc_bonosocial", translation_key });
+      const conRegistro = {
+        ...hass,
+        entities: {
+          "sensor.pvpc_bs_precio": nuestra("precio"),
+          "sensor.pvpc_bs_precio_excedentes": nuestra("precio_excedentes"),
+          "sensor.otro_pvpc": { platform: "pvpc_hourly_pricing", translation_key: "precio" },
+        },
+      };
+      const Tarjeta = customElements.get("pvpc-bono-social-card");
+      return {
+        precio: ficha.getEntitySuggestion(conRegistro, "sensor.pvpc_bs_precio"),
+        otras: ["sensor.pvpc_bs_precio_excedentes", "sensor.otro_pvpc", "light.no_existe"].map((id) => ficha.getEntitySuggestion(conRegistro, id)),
+        sinRegistro: ficha.getEntitySuggestion({ states: {} }, "sensor.pvpc_bs_precio"),
+        stub: Tarjeta.getStubConfig(conRegistro),
+      };
+    });
+    const esperada = { type: "custom:pvpc-bono-social-card", ...r.stub };
+    if (JSON.stringify(r.precio?.config) !== JSON.stringify(esperada)) mal.push(`propuesta ${JSON.stringify(r.precio)}`);
+    if (r.otras.some((x) => x !== null) || r.sinRegistro !== null) mal.push(`propuesta para otras entidades ${JSON.stringify(r.otras)}`);
   }
   if (c.anexo) {
     // Ventana → «Comparar tarifas» → anexo con las dos vistas (último año y previsión de la CNMC).

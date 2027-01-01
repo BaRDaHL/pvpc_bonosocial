@@ -5,8 +5,11 @@ Datadis (la curva oficial de una cuenta de Datadis de la integración, que se pu
 flujo), las dos cosas (Datadis como dato oficial y el medidor para lo reciente), ninguna (solo
 facturas: previsión aproximada) o, como opción avanzada, una estadística externa (`dominio:objeto`).
 
-«Reconfigurar» abre un menú: cambiar los datos del suministro o introducir una factura real
-(a mano o leyendo el PDF de la Comercializadora Regulada, Gas & Power) para conciliarla.
+«Reconfigurar» abre un menú con seis bloques, de más a menos uso: añadir una factura real (a mano o
+leyendo el PDF de la Comercializadora Regulada, Gas & Power), comparar tarifas y CNMC, facturas
+guardadas y en curso, contrato y bono social, fuente del consumo y ajustes del periodo. Cada bloque
+guarda al enviar y solo toca lo suyo. El alta pide contrato, fuente y periodo; lo demás empieza con
+sus valores de serie.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigSubentry, ConfigSubentryFlow, SubentryFlowResult
 from homeassistant.const import CONF_NAME, UnitOfEnergy
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
     DateSelector,
@@ -111,7 +115,9 @@ from .validacion import (
     MAX_KWH_FACTURA,
     MAX_TOTAL_FACTURA,
     NumeroConAviso,
+    aplanar,
     errores_de_rango,
+    errores_en_secciones,
     errores_factura,
 )
 
@@ -123,13 +129,35 @@ NOMBRE_POR_DEFECTO = "Suministro"
 
 
 _POTENCIA = NumeroConAviso("rango_potencia", min=0.1, max=15, step=0.001, unit_of_measurement="kW")
-_RANGOS_DATOS = {CONF_POTENCIA_P1: _POTENCIA, CONF_POTENCIA_P2: _POTENCIA}
-_RANGOS_FACTURA = {
+_RANGOS = {
+    CONF_POTENCIA_P1: _POTENCIA,
+    CONF_POTENCIA_P2: _POTENCIA,
     CONF_DIAS_EMISION: NumeroConAviso("rango_dias_emision", min=0, max=30, step=1),
     CONF_ARRASTRE_INICIAL: NumeroConAviso("rango_arrastre", min=0, max=5000, step=1),
     CONF_ALQUILER: NumeroConAviso("rango_alquiler", min=0, max=5, step=0.01, unit_of_measurement="€"),
     CONF_COMPARADOR_UMBRAL: NumeroConAviso("rango_umbral", min=0, max=5000, step=1, unit_of_measurement="€"),
     CONF_CONSERVAR: NumeroConAviso("rango_conservar", min=MIN_CONSERVAR, max=MAX_CONSERVAR, step=1),
+}
+# Bloques del menú «Reconfigurar», de más a menos uso.
+BLOQUES = ["factura_real", "comparativa", "facturas", "contrato", "consumo", "periodo"]
+# Sección plegable del bloque «comparativa» (HA devuelve sus campos anidados: validacion.aplanar).
+SECCION_ENVIO = "envio"
+_CAMPOS_ENVIO = (
+    CONF_COMPARADOR_DESTINO,
+    CONF_COMPARADOR_ENVIO,
+    CONF_COMPARADOR_UMBRAL,
+    CONF_COMPARADOR_FORMATO,
+)
+# Lo que el alta no pregunta: se cambia después en su bloque.
+_DE_SERIE: dict[str, Any] = {
+    CONF_CODIGO_POSTAL: None,
+    CONF_COMPARAR_MENSUAL: False,
+    CONF_COMPARAR_FIN_MES: False,
+    CONF_SEGUNDA_OPINION: False,
+    CONF_COMPARADOR_DESTINO: None,
+    CONF_COMPARADOR_ENVIO: "siempre",
+    CONF_COMPARADOR_UMBRAL: 0.0,
+    CONF_COMPARADOR_FORMATO: "completo",
 }
 _KWH_FACTURA = NumeroConAviso("rango_kwh", min=0, max=MAX_KWH_FACTURA, step=1, unit_of_measurement="kWh")
 _RANGOS_FACTURA_REAL = {
@@ -209,7 +237,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         self._lote: Subida | None = None
         self._hecha: tuple[date, date] | None = None
         self._hecha_guardada = True
-        # Lo tecleado en «Factura» mientras se confirma que se borren las facturas más antiguas.
+        # Lo tecleado en «facturas» mientras se confirma que se borren las facturas más antiguas.
         self._por_confirmar: dict[str, Any] | None = None
         # Cuenta de Datadis nueva que se crea con el suministro (título, datos) y lo que hace falta
         # para elegir el CUPS si la cuenta tiene varios.
@@ -225,17 +253,17 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         if lugar != TERRITORIO_PENINSULA:
             # La factura solo está hecha para la Península y Baleares (helpers.territorio).
             return self.async_abort(reason=f"no_soportado_{lugar}")
-        return await self._paso_datos("user", user_input)
+        return await self._paso_contrato("user", user_input)
 
     async def async_step_reconfigure(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        return self.async_show_menu(step_id="reconfigure", menu_options=["factura_real", "datos"])
+        return self.async_show_menu(step_id="reconfigure", menu_options=BLOQUES)
 
-    async def async_step_datos(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
-        if user_input is None and not self._datos:
+    def _cargar(self) -> None:
+        """Al abrir un bloque del menú: los datos guardados, de los que solo se cambiará lo suyo."""
+        if self._reconfigurando and not self._datos:
             subentrada = self._get_reconfigure_subentry()
             self._datos = dict(subentrada.data)
             self._titulo = subentrada.title
-        return await self._paso_datos("datos", user_input)
 
     def _nombre_en_uso(self, nombre: str) -> bool:
         """La estadística de coste sale del nombre al crear el suministro: dos iguales se pisarían las
@@ -275,7 +303,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
                     ]
                     anteriores.append({"hasta": hasta, **{c: original.get(c) for c in CAMPOS_CONTRATO}})
                     self._datos[CONF_CONTRATOS_ANTERIORES] = anteriores
-                return await self.async_step_fuente()
+                return self._guardar()
         # Sin fecha propuesta: el selector de fecha no se puede vaciar, y vacío significa «corrección».
         sugerida = (user_input or {}).get("vigente_desde")
         esquema = vol.Schema(
@@ -289,50 +317,85 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
 
     # --- pasos ----------------------------------------------------------------------
 
-    async def _paso_datos(self, step_id: str, user_input: dict[str, Any] | None) -> SubentryFlowResult:
+    async def async_step_contrato(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Bloque «Contrato y bono social»."""
+        self._cargar()
+        return await self._paso_contrato("contrato", user_input)
+
+    async def _paso_contrato(self, step_id: str, user_input: dict[str, Any] | None) -> SubentryFlowResult:
+        """El contrato; en el alta, además, el nombre y de dónde sale el consumo."""
         errores: dict[str, str] = {}
         if user_input is not None:
             bono = user_input[CONF_BONO]
             categoria = user_input.get(CONF_CATEGORIA)
-            errores = errores_de_rango(user_input, _RANGOS_DATOS)
+            errores = errores_de_rango(user_input, _RANGOS)
             if bono != Bono.NINGUNO and not categoria:
                 errores[CONF_CATEGORIA] = "categoria_requerida"
             if not self._reconfigurando and self._nombre_en_uso(user_input[CONF_NAME]):
                 errores[CONF_NAME] = "nombre_en_uso"
             if not errores:
-                self._titulo = user_input[CONF_NAME].strip() or NOMBRE_POR_DEFECTO
                 self._datos.update(
                     {
                         CONF_POTENCIA_P1: float(user_input[CONF_POTENCIA_P1]),
                         CONF_POTENCIA_P2: float(user_input[CONF_POTENCIA_P2]),
                         CONF_BONO: bono,
                         CONF_CATEGORIA: categoria if bono != Bono.NINGUNO else None,
-                        CONF_TIPO_FUENTE: user_input[CONF_TIPO_FUENTE],
+                        CONF_ALQUILER: float(user_input[CONF_ALQUILER]),
                     }
                 )
-                if self._reconfigurando and self._contrato_cambiado():
+                if not self._reconfigurando:
+                    self._titulo = user_input[CONF_NAME].strip() or NOMBRE_POR_DEFECTO
+                    self._datos[CONF_TIPO_FUENTE] = user_input[CONF_TIPO_FUENTE]
+                    return await self.async_step_fuente()
+                if self._contrato_cambiado():
                     return await self.async_step_cambio_contrato()
-                return await self.async_step_fuente()
+                return self._guardar()
 
-        actual = {**self._datos, CONF_NAME: self._titulo, **(user_input or {})}
-        esquema = vol.Schema(
-            {
-                vol.Required(CONF_NAME, default=actual.get(CONF_NAME, NOMBRE_POR_DEFECTO)): str,
-                vol.Required(CONF_POTENCIA_P1, default=actual.get(CONF_POTENCIA_P1, 4.6)): _POTENCIA,
-                vol.Required(CONF_POTENCIA_P2, default=actual.get(CONF_POTENCIA_P2, 4.6)): _POTENCIA,
-                vol.Required(CONF_BONO, default=actual.get(CONF_BONO, Bono.NINGUNO.value)): _select(
-                    [b.value for b in Bono], "bono"
-                ),
-                vol.Optional(
-                    CONF_CATEGORIA,
-                    description={"suggested_value": actual.get(CONF_CATEGORIA)},
-                ): _select(list(LIMITES_ANUALES_KWH), "categoria"),
-                vol.Required(CONF_TIPO_FUENTE, default=actual.get(CONF_TIPO_FUENTE, FUENTE_SENSOR)): _select(
-                    list(TIPOS_FUENTE), "tipo_fuente"
-                ),
-            }
+        actual = {**self._datos, **(user_input or {})}
+        campos: dict[Any, Any] = {}
+        if not self._reconfigurando:
+            campos[vol.Required(CONF_NAME, default=actual.get(CONF_NAME, NOMBRE_POR_DEFECTO))] = str
+        campos |= {
+            vol.Required(CONF_POTENCIA_P1, default=actual.get(CONF_POTENCIA_P1, 4.6)): _POTENCIA,
+            vol.Required(CONF_POTENCIA_P2, default=actual.get(CONF_POTENCIA_P2, 4.6)): _POTENCIA,
+            vol.Required(CONF_BONO, default=actual.get(CONF_BONO, Bono.NINGUNO.value)): _select(
+                [b.value for b in Bono], "bono"
+            ),
+            vol.Optional(
+                CONF_CATEGORIA,
+                description={"suggested_value": actual.get(CONF_CATEGORIA)},
+            ): _select(list(LIMITES_ANUALES_KWH), "categoria"),
+            vol.Required(CONF_ALQUILER, default=actual.get(CONF_ALQUILER, DEFAULT_ALQUILER)): _RANGOS[
+                CONF_ALQUILER
+            ],
+        }
+        if not self._reconfigurando:
+            campos |= self._campo_tipo_fuente(actual)
+        return self.async_show_form(step_id=step_id, data_schema=vol.Schema(campos), errors=errores)
+
+    @staticmethod
+    def _campo_tipo_fuente(actual: dict[str, Any]) -> dict[Any, Any]:
+        return {
+            vol.Required(CONF_TIPO_FUENTE, default=actual.get(CONF_TIPO_FUENTE, FUENTE_SENSOR)): _select(
+                list(TIPOS_FUENTE), "tipo_fuente"
+            )
+        }
+
+    async def async_step_consumo(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Bloque «Fuente del consumo»: qué datos hay; el medidor, Datadis o el Shelly, si hacen falta."""
+        self._cargar()
+        if user_input is not None:
+            self._datos[CONF_TIPO_FUENTE] = user_input[CONF_TIPO_FUENTE]
+            return await self.async_step_fuente()
+        return self.async_show_form(
+            step_id="consumo", data_schema=vol.Schema(self._campo_tipo_fuente(self._datos))
         )
-        return self.async_show_form(step_id=step_id, data_schema=esquema, errors=errores)
+
+    async def _tras_la_fuente(self) -> SubentryFlowResult:
+        """Con la fuente elegida: al reconfigurar se guarda; en el alta falta el periodo."""
+        if self._reconfigurando:
+            return self._guardar()
+        return await self.async_step_periodo()
 
     def _sin_shelly(self) -> None:
         self._datos.update({CONF_SHELLY_IP: None, CONF_SHELLY_FRECUENCIA: "desactivada"})
@@ -346,11 +409,11 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         entidad = er.async_get(self.hass).async_get(fuente)
         return entidad is None or entidad.platform == "shelly" or "shelly" in fuente.lower()
 
-    async def _comprobacion_o_factura(self) -> SubentryFlowResult:
+    async def _comprobacion_o_fin(self) -> SubentryFlowResult:
         if self._puede_ser_shelly(self._datos[CONF_FUENTE]):
             return await self.async_step_comprobacion()
         self._sin_shelly()
-        return await self.async_step_factura()
+        return await self._tras_la_fuente()
 
     async def async_step_fuente(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
         tipo = self._datos[CONF_TIPO_FUENTE]
@@ -363,7 +426,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         if tipo == FUENTE_NINGUNA:  # solo facturas: ni medidor ni Datadis
             self._datos[CONF_FUENTE] = None
             self._sin_shelly()
-            return await self.async_step_factura()
+            return await self._tras_la_fuente()
         if tipo == FUENTE_DATADIS:
             return await self.async_step_datadis()
         errores: dict[str, str] = {}
@@ -374,11 +437,11 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
             else:
                 poner_fuente(self.hass, self._datos, tipo, fuente)
                 if tipo == FUENTE_SENSOR:
-                    return await self._comprobacion_o_factura()
+                    return await self._comprobacion_o_fin()
                 if tipo == FUENTE_AMBOS:
                     return await self.async_step_datadis()
                 self._sin_shelly()
-                return await self.async_step_factura()
+                return await self._tras_la_fuente()
 
         actual = (user_input or {}).get(CONF_FUENTE, self._datos.get(CONF_FUENTE))
         # El frontend no sabe dar valor inicial a un selector de estadística obligatorio: con
@@ -498,10 +561,10 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         self._datos[CONF_DATADIS_CUENTA] = cuenta
         if self._datos[CONF_TIPO_FUENTE] == FUENTE_AMBOS:
             self._datos[CONF_FUENTE_OFICIAL] = estadistica
-            return await self._comprobacion_o_factura()
+            return await self._comprobacion_o_fin()
         self._datos[CONF_FUENTE] = estadistica
         self._sin_shelly()
-        return await self.async_step_factura()
+        return await self._tras_la_fuente()
 
     def _crear_cuenta_nueva(self) -> None:
         """Crea la cuenta de Datadis elegida en este flujo (si es nueva) y enlaza el suministro con ella."""
@@ -526,7 +589,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
                     CONF_SHELLY_FRECUENCIA: user_input[CONF_SHELLY_FRECUENCIA] if ip else "desactivada",
                 }
             )
-            return await self.async_step_factura()
+            return await self._tras_la_fuente()
         esquema = vol.Schema(
             {
                 vol.Optional(
@@ -542,10 +605,76 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
         )
         return self.async_show_form(step_id="comprobacion", data_schema=esquema)
 
-    async def async_step_factura(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+    def _guardar(self) -> SubentryFlowResult:
+        """Fin del alta o de un bloque del menú."""
+        self._datos.setdefault(CONF_IDS_HEREDADOS, {})
+        self._crear_cuenta_nueva()
+        if self._reconfigurando:
+            return self.async_update_and_abort(
+                self._get_entry(), self._get_reconfigure_subentry(), title=self._titulo, data=self._datos
+            )
+        return self.async_create_entry(title=self._titulo, data={**_DE_SERIE, **self._datos})
+
+    async def async_step_periodo(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Final del alta y bloque «Ajustes del periodo» (en el bloque, además, el nombre)."""
+        self._cargar()
         errores: dict[str, str] = {}
         if user_input is not None:
-            errores = errores_de_rango(user_input, _RANGOS_FACTURA)
+            errores = errores_de_rango(user_input, _RANGOS)
+            if error := self._validar_fin_ultima_factura(user_input.get(CONF_FIN_ULTIMA_FACTURA)):
+                errores[CONF_FIN_ULTIMA_FACTURA] = error
+        if user_input is not None and not errores:
+            fin = user_input.get(CONF_FIN_ULTIMA_FACTURA)
+            inicio_antes = self._inicio_periodo_actual()
+            nuevo = date.fromisoformat(fin).isoformat() if fin else None
+            self._datos.update(
+                {
+                    CONF_FIN_ULTIMA_FACTURA: nuevo,
+                    CONF_DIAS_EMISION: int(user_input[CONF_DIAS_EMISION]),
+                    CONF_ARRASTRE_INICIAL: int(user_input.get(CONF_ARRASTRE_INICIAL) or 0),
+                }
+            )
+            if not self._reconfigurando:
+                return self._guardar()
+            self._titulo = user_input[CONF_NAME].strip() or NOMBRE_POR_DEFECTO
+            if not nuevo or nuevo == inicio_antes:
+                return self._guardar()
+            # Cambia el inicio del periodo en curso: se rehace al recargar y se dice desde cuándo.
+            self.hass.config_entries.async_update_subentry(
+                self._get_entry(), self._get_reconfigure_subentry(), title=self._titulo, data=self._datos
+            )
+            return self.async_abort(
+                reason="periodo_cambiado",
+                description_placeholders={"inicio": _dma(date.fromisoformat(nuevo))},
+            )
+
+        # Tras un error siguen en pantalla los valores tecleados, no los guardados.
+        actual = {**self._datos, **(user_input or {})}
+        fin_sugerido = self._inicio_periodo_actual()
+        if user_input is not None:
+            fin_sugerido = user_input.get(CONF_FIN_ULTIMA_FACTURA)
+        campos: dict[Any, Any] = {
+            vol.Optional(CONF_FIN_ULTIMA_FACTURA, description={"suggested_value": fin_sugerido}): (
+                DateSelector()
+            ),
+            vol.Required(
+                CONF_DIAS_EMISION, default=actual.get(CONF_DIAS_EMISION, DEFAULT_DIAS_EMISION)
+            ): _RANGOS[CONF_DIAS_EMISION],
+            vol.Optional(CONF_ARRASTRE_INICIAL, default=int(actual.get(CONF_ARRASTRE_INICIAL) or 0)): _RANGOS[
+                CONF_ARRASTRE_INICIAL
+            ],
+        }
+        if self._reconfigurando:
+            campos[vol.Required(CONF_NAME, default=actual.get(CONF_NAME, self._titulo))] = str
+        return self.async_show_form(step_id="periodo", data_schema=vol.Schema(campos), errors=errores)
+
+    async def async_step_comparativa(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Bloque «Comparar tarifas y CNMC»."""
+        self._cargar()
+        errores: dict[str, str] = {}
+        if user_input is not None:
+            user_input = aplanar(user_input, (SECCION_ENVIO,))
+            errores = errores_de_rango(user_input, _RANGOS)
             codigo_postal = (user_input.get(CONF_CODIGO_POSTAL) or "").strip()
             if codigo_postal and not (len(codigo_postal) == 5 and codigo_postal.isdigit()):
                 errores[CONF_CODIGO_POSTAL] = "codigo_postal_invalido"
@@ -555,87 +684,26 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
                 or user_input.get(CONF_SEGUNDA_OPINION)
             ):
                 errores[CONF_CODIGO_POSTAL] = "codigo_postal_requerido"
-            if error := self._validar_fin_ultima_factura(user_input.get(CONF_FIN_ULTIMA_FACTURA)):
-                errores[CONF_FIN_ULTIMA_FACTURA] = error
-        if user_input is not None and not errores:
-            conservar = int(user_input.get(CONF_CONSERVAR) or MIN_CONSERVAR)
-            if self._facturacion() is None and conservar < (self._datos.get(CONF_CONSERVAR) or MIN_CONSERVAR):
-                # Sin cargar no se sabe qué facturas se borrarían: no se baja a ciegas.
-                return self.async_abort(reason="no_cargada")
-            if user_input is not self._por_confirmar and self._recorte(user_input):
-                self._por_confirmar = user_input
-                return await self.async_step_recorte_facturas()
-            fin = user_input.get(CONF_FIN_ULTIMA_FACTURA)
-            self._datos.update(
-                {
-                    CONF_FIN_ULTIMA_FACTURA: date.fromisoformat(fin).isoformat() if fin else None,
-                    CONF_DIAS_EMISION: int(user_input[CONF_DIAS_EMISION]),
-                    CONF_ALQUILER: float(user_input[CONF_ALQUILER]),
-                    CONF_ARRASTRE_INICIAL: int(user_input.get(CONF_ARRASTRE_INICIAL) or 0),
-                    CONF_CODIGO_POSTAL: codigo_postal or None,
-                    CONF_COMPARAR_MENSUAL: bool(user_input.get(CONF_COMPARAR_MENSUAL)),
-                    CONF_COMPARAR_FIN_MES: bool(user_input.get(CONF_COMPARAR_FIN_MES)),
-                    CONF_SEGUNDA_OPINION: bool(user_input.get(CONF_SEGUNDA_OPINION)),
-                    CONF_COMPARADOR_DESTINO: user_input.get(CONF_COMPARADOR_DESTINO) or None,
-                    CONF_COMPARADOR_ENVIO: user_input.get(CONF_COMPARADOR_ENVIO, "siempre"),
-                    CONF_COMPARADOR_UMBRAL: float(user_input.get(CONF_COMPARADOR_UMBRAL) or 0),
-                    CONF_COMPARADOR_FORMATO: user_input.get(CONF_COMPARADOR_FORMATO, "completo"),
-                }
-            )
-            # Solo se guarda si se ha cambiado alguna vez (sin la clave rige DEFAULT_EN_CURSO).
-            en_curso = user_input.get(CONF_FACTURA_EN_CURSO, DEFAULT_EN_CURSO)
-            if en_curso != DEFAULT_EN_CURSO or CONF_FACTURA_EN_CURSO in self._datos:
-                self._datos[CONF_FACTURA_EN_CURSO] = en_curso
-            if conservar != MIN_CONSERVAR or CONF_CONSERVAR in self._datos:
-                self._datos[CONF_CONSERVAR] = conservar
-            self._datos.setdefault(CONF_IDS_HEREDADOS, {})
-            self._crear_cuenta_nueva()
-            if self._reconfigurando:
-                inicio_antes = self._inicio_periodo_actual()
-                nuevo = self._datos.get(CONF_FIN_ULTIMA_FACTURA)
-                if not nuevo or nuevo == inicio_antes:
-                    return self.async_update_and_abort(
-                        self._get_entry(),
-                        self._get_reconfigure_subentry(),
-                        title=self._titulo,
-                        data=self._datos,
-                    )
-                # Cambia el inicio del periodo en curso: se rehace al recargar y se dice desde cuándo.
-                self.hass.config_entries.async_update_subentry(
-                    self._get_entry(), self._get_reconfigure_subentry(), title=self._titulo, data=self._datos
+            if not errores:
+                self._datos.update(
+                    {
+                        CONF_CODIGO_POSTAL: codigo_postal or None,
+                        CONF_COMPARAR_MENSUAL: bool(user_input.get(CONF_COMPARAR_MENSUAL)),
+                        CONF_COMPARAR_FIN_MES: bool(user_input.get(CONF_COMPARAR_FIN_MES)),
+                        CONF_SEGUNDA_OPINION: bool(user_input.get(CONF_SEGUNDA_OPINION)),
+                        CONF_COMPARADOR_DESTINO: user_input.get(CONF_COMPARADOR_DESTINO) or None,
+                        CONF_COMPARADOR_ENVIO: user_input.get(CONF_COMPARADOR_ENVIO, "siempre"),
+                        CONF_COMPARADOR_UMBRAL: float(user_input.get(CONF_COMPARADOR_UMBRAL) or 0),
+                        CONF_COMPARADOR_FORMATO: user_input.get(CONF_COMPARADOR_FORMATO, "completo"),
+                    }
                 )
-                return self.async_abort(
-                    reason="periodo_cambiado",
-                    description_placeholders={"inicio": _dma(date.fromisoformat(nuevo))},
-                )
-            return self.async_create_entry(title=self._titulo, data=self._datos)
+                return self._guardar()
+            errores = errores_en_secciones(errores, {SECCION_ENVIO: _CAMPOS_ENVIO})
 
-        # Tras un error siguen en pantalla los valores tecleados, no los guardados.
-        actual = {**self._datos, **(user_input or {})}
-        fin_sugerido = self._inicio_periodo_actual()
-        if user_input is not None:
-            fin_sugerido = user_input.get(CONF_FIN_ULTIMA_FACTURA)
-        esquema = vol.Schema(
+        # Tras un error manda lo tecleado, también lo que se haya vaciado.
+        actual = self._datos if user_input is None else user_input
+        envio = vol.Schema(
             {
-                vol.Optional(
-                    CONF_FIN_ULTIMA_FACTURA,
-                    description={"suggested_value": fin_sugerido},
-                ): DateSelector(),
-                vol.Required(
-                    CONF_DIAS_EMISION, default=actual.get(CONF_DIAS_EMISION, DEFAULT_DIAS_EMISION)
-                ): _RANGOS_FACTURA[CONF_DIAS_EMISION],
-                vol.Optional(
-                    CONF_ARRASTRE_INICIAL, default=int(actual.get(CONF_ARRASTRE_INICIAL, 0))
-                ): _RANGOS_FACTURA[CONF_ARRASTRE_INICIAL],
-                vol.Required(
-                    CONF_ALQUILER, default=actual.get(CONF_ALQUILER, DEFAULT_ALQUILER)
-                ): _RANGOS_FACTURA[CONF_ALQUILER],
-                vol.Optional(
-                    CONF_CODIGO_POSTAL, description={"suggested_value": actual.get(CONF_CODIGO_POSTAL)}
-                ): str,
-                vol.Optional(CONF_COMPARAR_MENSUAL, default=bool(actual.get(CONF_COMPARAR_MENSUAL))): bool,
-                vol.Optional(CONF_COMPARAR_FIN_MES, default=bool(actual.get(CONF_COMPARAR_FIN_MES))): bool,
-                vol.Optional(CONF_SEGUNDA_OPINION, default=bool(actual.get(CONF_SEGUNDA_OPINION))): bool,
                 vol.Optional(
                     CONF_COMPARADOR_DESTINO,
                     description={"suggested_value": actual.get(CONF_COMPARADOR_DESTINO)},
@@ -645,25 +713,63 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
                 ): _select(ENVIOS_COMPARADOR, CONF_COMPARADOR_ENVIO),
                 vol.Optional(
                     CONF_COMPARADOR_UMBRAL, default=float(actual.get(CONF_COMPARADOR_UMBRAL) or 0)
-                ): _RANGOS_FACTURA[CONF_COMPARADOR_UMBRAL],
+                ): _RANGOS[CONF_COMPARADOR_UMBRAL],
                 vol.Optional(
                     CONF_COMPARADOR_FORMATO, default=actual.get(CONF_COMPARADOR_FORMATO, "completo")
                 ): _select(FORMATOS_COMPARADOR, CONF_COMPARADOR_FORMATO),
-                vol.Optional(
-                    CONF_CONSERVAR, default=int(actual.get(CONF_CONSERVAR) or MIN_CONSERVAR)
-                ): _RANGOS_FACTURA[CONF_CONSERVAR],
             }
         )
+        esquema = vol.Schema(
+            {
+                vol.Optional(
+                    CONF_CODIGO_POSTAL, description={"suggested_value": actual.get(CONF_CODIGO_POSTAL)}
+                ): str,
+                vol.Optional(CONF_SEGUNDA_OPINION, default=bool(actual.get(CONF_SEGUNDA_OPINION))): bool,
+                vol.Optional(CONF_COMPARAR_MENSUAL, default=bool(actual.get(CONF_COMPARAR_MENSUAL))): bool,
+                vol.Optional(CONF_COMPARAR_FIN_MES, default=bool(actual.get(CONF_COMPARAR_FIN_MES))): bool,
+                vol.Required(SECCION_ENVIO): section(envio, {"collapsed": False}),
+            }
+        )
+        return self.async_show_form(step_id="comparativa", data_schema=esquema, errors=errores)
+
+    async def async_step_facturas(self, user_input: dict[str, Any] | None = None) -> SubentryFlowResult:
+        """Bloque «Facturas guardadas y en curso»."""
+        self._cargar()
+        errores: dict[str, str] = {}
+        if user_input is not None:
+            errores = errores_de_rango(user_input, _RANGOS)
+        if user_input is not None and not errores:
+            conservar = int(user_input.get(CONF_CONSERVAR) or MIN_CONSERVAR)
+            if self._facturacion() is None and conservar < (self._datos.get(CONF_CONSERVAR) or MIN_CONSERVAR):
+                # Sin cargar no se sabe qué facturas se borrarían: no se baja a ciegas.
+                return self.async_abort(reason="no_cargada")
+            if user_input is not self._por_confirmar and self._recorte(user_input):
+                self._por_confirmar = user_input
+                return await self.async_step_recorte_facturas()
+            # Solo se guardan si se han cambiado alguna vez (sin la clave rige el valor de serie).
+            if conservar != MIN_CONSERVAR or CONF_CONSERVAR in self._datos:
+                self._datos[CONF_CONSERVAR] = conservar
+            en_curso = user_input.get(
+                CONF_FACTURA_EN_CURSO, self._datos.get(CONF_FACTURA_EN_CURSO, DEFAULT_EN_CURSO)
+            )
+            if en_curso != DEFAULT_EN_CURSO or CONF_FACTURA_EN_CURSO in self._datos:
+                self._datos[CONF_FACTURA_EN_CURSO] = en_curso
+            return self._guardar()
+
+        actual = {**self._datos, **(user_input or {})}
+        campos: dict[Any, Any] = {
+            vol.Optional(CONF_CONSERVAR, default=int(actual.get(CONF_CONSERVAR) or MIN_CONSERVAR)): _RANGOS[
+                CONF_CONSERVAR
+            ]
+        }
         if self._datos.get(CONF_TIPO_FUENTE) != FUENTE_NINGUNA:
             # Qué enseñar mientras la fuente no ha publicado las últimas horas (Datadis tarda días).
-            esquema = esquema.extend(
-                {
-                    vol.Optional(
-                        CONF_FACTURA_EN_CURSO, default=actual.get(CONF_FACTURA_EN_CURSO, DEFAULT_EN_CURSO)
-                    ): _select(list(MODOS_EN_CURSO), CONF_FACTURA_EN_CURSO)
-                }
-            )
-        return self.async_show_form(step_id="factura", data_schema=esquema, errors=errores)
+            campos[
+                vol.Optional(
+                    CONF_FACTURA_EN_CURSO, default=actual.get(CONF_FACTURA_EN_CURSO, DEFAULT_EN_CURSO)
+                )
+            ] = _select(list(MODOS_EN_CURSO), CONF_FACTURA_EN_CURSO)
+        return self.async_show_form(step_id="facturas", data_schema=vol.Schema(campos), errors=errores)
 
     def _recorte(self, user_input: dict[str, Any]) -> list[dict[str, Any]]:
         """Las facturas guardadas que se borrarían con el nuevo «Meses de facturas que se conservan»."""
@@ -677,7 +783,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
     ) -> SubentryFlowResult:
         """Conservar menos borra las más antiguas: se dice cuáles y se confirma antes de guardar."""
         if user_input is not None:
-            return await self.async_step_factura(self._por_confirmar)
+            return await self.async_step_facturas(self._por_confirmar)
         sobran = self._recorte(self._por_confirmar)
         return self.async_show_form(
             step_id="recorte_facturas",

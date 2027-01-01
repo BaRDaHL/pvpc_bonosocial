@@ -432,11 +432,11 @@
     },
     "falta_fecha_factura": {
       "title": "Falta a data da última factura de «{suministro}»",
-      "description": "Para saber que período se está a facturar cómpre a data de fin da última factura (a que aparece como «do X ao Y»: é Y). Engádea en Axustes → Dispositivos e servizos → PVPC + Bono Social → roda dentada ⚙ de «{suministro}» (Reconfigurar)."
+      "description": "Para saber que período se está a facturar cómpre a data de fin da última factura (a que aparece como «do X ao Y»: é Y). Engádea en Axustes → Dispositivos e servizos → PVPC + Bono Social → roda dentada ⚙ de «{suministro}» (Reconfigurar → Axustes do período)."
     },
     "dias_sin_factura": {
       "title": "Días sen factura en «{suministro}»",
-      "description": "Entre dous períodos de factura de «{suministro}» quedan días que non cobre ningunha: {huecos}. Eses días non contan na comparativa de tarifas nin no arrastre do bono social. Se tes a factura real que os cobre, introdúcea en Axustes → Dispositivos e servizos → PVPC + Bono Social → roda dentada ⚙ de «{suministro}» (Reconfigurar) → Factura real. O aviso desaparece cando non quedan ocos."
+      "description": "Entre dous períodos de factura de «{suministro}» quedan días que non cobre ningunha: {huecos}. Eses días non contan na comparativa de tarifas nin no arrastre do bono social. Se tes a factura real que os cobre, introdúcea en Axustes → Dispositivos e servizos → PVPC + Bono Social → roda dentada ⚙ de «{suministro}» (Reconfigurar) → Engadir unha factura. O aviso desaparece cando non quedan ocos."
     },
     "usar_estadistica_coste": {
       "title": "Usar o custo de PVPC + Bono Social no panel de Enerxía («{suministro}»)",
@@ -522,45 +522,123 @@
       "step": {
         "user": {
           "title": "Engadir subministración",
-          "description": "Datos do contrato de luz desta subministración (PVPC coa comercializadora de referencia).",
+          "description": "Datos do contrato de luz desta subministración (PVPC coa comercializadora de referencia). O demais (comparar tarifas, facturas gardadas…) cámbiase despois coa roda dentada ⚙.",
           "data": {
             "name": "Nome",
             "potencia_p1_kw": "Potencia contratada P1 (punta)",
             "potencia_p2_kw": "Potencia contratada P2 (val)",
             "bono": "Bono social",
             "categoria": "Unidade de convivencia",
+            "alquiler_contador_eur_mes": "Aluguer do contador (€/mes)",
             "tipo_fuente": "Fonte do consumo"
           },
           "data_description": {
-            "categoria": "Fixa o límite anual de kWh con desconto (RD 897/2017). Obrigatoria con bono social.",
-            "tipo_fuente": "De onde sae o consumo hora a hora. Con Datadis as cifras recentes son provisionais (Datadis publica con días de atraso). Sen fonte, a factura en curso é unha previsión aproximada coa última factura real, e non hai custo de hoxe nin kWh bonificables restantes.",
             "potencia_p1_kw": "Entre 0,1 e 15 kW.",
-            "potencia_p2_kw": "Entre 0,1 e 15 kW."
+            "potencia_p2_kw": "Entre 0,1 e 15 kW.",
+            "categoria": "Fixa o límite anual de kWh con desconto (RD 897/2017). Obrigatoria con bono social.",
+            "alquiler_contador_eur_mes": "Entre 0 e 5 €.",
+            "tipo_fuente": "De onde sae o consumo hora a hora. Con Datadis as cifras recentes son provisionais (Datadis publica con días de atraso). Sen fonte, a factura en curso é unha previsión aproximada coa última factura real, e non hai custo de hoxe nin kWh bonificables restantes."
           }
         },
         "reconfigure": {
           "title": "Subministración",
           "description": "Que queres facer?",
           "menu_options": {
-            "factura_real": "Introducir factura real",
-            "datos": "Cambiar datos da subministración"
+            "factura_real": "Engadir unha factura",
+            "comparativa": "Comparar tarifas e CNMC",
+            "facturas": "Facturas gardadas e en curso",
+            "contrato": "Contrato e bono social",
+            "consumo": "Fonte do consumo",
+            "periodo": "Axustes do período"
+          },
+          "menu_option_descriptions": {
+            "factura_real": "PDF, ZIP con varias, CSV exportado ou a man.",
+            "comparativa": "Código postal, comparación mensual, envíos e comprobación de facturas.",
+            "facturas": "Cantos meses se conservan e como se estima a factura en curso.",
+            "contrato": "Potencias, bono, unidade de convivencia e aluguer do contador.",
+            "consumo": "Medidor, Datadis ou os dous, e a memoria do Shelly.",
+            "periodo": "Avanzado: fin da última factura, días ata a emisión, arrastre e nome."
           }
         },
-        "datos": {
-          "title": "Cambiar datos da subministración",
+        "comparativa": {
+          "title": "Comparar tarifas e CNMC",
           "data": {
-            "name": "Nome",
+            "codigo_postal": "Código postal",
+            "segunda_opinion_cnmc": "Comprobar cada factura coa CNMC",
+            "comparar_mensual": "Comparar tarifas cada mes",
+            "comparar_fin_de_mes": "Completar o histórico de comparativas a fin de mes"
+          },
+          "data_description": {
+            "codigo_postal": "Opcional: só fai falta para as opcións de abaixo, que envían datos á CNMC. Comparar tarifas envía o código postal, as potencias e os kWh anuais por período. Comprobar cada factura envía ademais o consumo hora a hora do período e o tipo de bono. Sen esas opcións non se envía nada.",
+            "segunda_opinion_cnmc": "Ao introducir unha factura real, a integración pídelle a mesma factura ao simulador oficial da CNMC (cos kWh do contador da factura) e avísate se non cadra. Envíanse o consumo hora a hora do período, as potencias, o tipo de bono e o código postal (sen CUPS). Necesita o código postal.",
+            "comparar_mensual": "O día 2 de cada mes compara os teus últimos 12 meses coas ofertas da CNMC e deixa unha notificación. Necesita o código postal.",
+            "comparar_fin_de_mes": "Completar o histórico: se no mes non se comparou, compara o último día (ás 21:43) sen notificación nin envío, só para encher o histórico de comparativas da tarxeta. Envía á CNMC o mesmo ca «Comparar tarifas cada mes». Necesita o código postal."
+          },
+          "sections": {
+            "envio": {
+              "name": "Envío da comparativa",
+              "data": {
+                "comparador_destino": "Enviar a comparativa de tarifas a",
+                "comparador_envio": "Cando enviala",
+                "comparador_umbral_eur": "Aforro mínimo para enviala (€/ano)",
+                "comparador_formato": "Formato da mensaxe"
+              },
+              "data_description": {
+                "comparador_destino": "Opcional. Unha entidade notify (un chat de Telegram, o móbil…). Para Telegram cómpre a integración Telegram bot configurada en Home Assistant. Ademais da notificación de Home Assistant, a comparativa (botón ou mensual) envíase alí.",
+                "comparador_umbral_eur": "Só con «Só se hai unha oferta que aforre»: a mellor oferta ten que aforrar máis ca isto ao ano."
+              }
+            }
+          }
+        },
+        "facturas": {
+          "title": "Facturas gardadas e en curso",
+          "data": {
+            "conservar_facturas": "Meses de facturas que se conservan",
+            "factura_en_curso": "Factura en curso"
+          },
+          "data_description": {
+            "conservar_facturas": "Entre 13 e 120. As que pasen de 13 só se gardan para exportalas e para o resumo por ano: os cálculos usan sempre as 13 últimas. Se o baixas e sobran facturas, avísase antes de borralas.",
+            "factura_en_curso": "Mentres a fonte non publicou as últimas horas (Datadis tarda de 1 a 5 días): estimalas co teu consumo das últimas semanas (cifras provisionais, marcadas con ≈) ou amosar só o recibido («datos ata …»). A previsión ao peche sempre as estima, e os kWh bonificables restantes cóntanas como gastadas."
+          }
+        },
+        "contrato": {
+          "title": "Contrato e bono social",
+          "data": {
             "potencia_p1_kw": "Potencia contratada P1 (punta)",
             "potencia_p2_kw": "Potencia contratada P2 (val)",
             "bono": "Bono social",
             "categoria": "Unidade de convivencia",
+            "alquiler_contador_eur_mes": "Aluguer do contador (€/mes)"
+          },
+          "data_description": {
+            "potencia_p1_kw": "Entre 0,1 e 15 kW.",
+            "potencia_p2_kw": "Entre 0,1 e 15 kW.",
+            "categoria": "Fixa o límite anual de kWh con desconto (RD 897/2017). Obrigatoria con bono social.",
+            "alquiler_contador_eur_mes": "Entre 0 e 5 €."
+          }
+        },
+        "consumo": {
+          "title": "Fonte do consumo",
+          "data": {
             "tipo_fuente": "Fonte do consumo"
           },
           "data_description": {
-            "categoria": "Fixa o límite anual de kWh con desconto (RD 897/2017). Obrigatoria con bono social.",
-            "tipo_fuente": "De onde sae o consumo hora a hora. Con Datadis as cifras recentes son provisionais (Datadis publica con días de atraso). Sen fonte, a factura en curso é unha previsión aproximada coa última factura real, e non hai custo de hoxe nin kWh bonificables restantes.",
-            "potencia_p1_kw": "Entre 0,1 e 15 kW.",
-            "potencia_p2_kw": "Entre 0,1 e 15 kW."
+            "tipo_fuente": "De onde sae o consumo hora a hora. Con Datadis as cifras recentes son provisionais (Datadis publica con días de atraso). Sen fonte, a factura en curso é unha previsión aproximada coa última factura real, e non hai custo de hoxe nin kWh bonificables restantes."
+          }
+        },
+        "periodo": {
+          "title": "Axustes do período",
+          "description": "A data de fin da última factura fixa o período de facturación en curso. Se non a sabes, déixaa baleira: poderase axustar ao conciliar a primeira factura.",
+          "data": {
+            "fin_ultima_factura": "Fin da última factura",
+            "dias_hasta_emision": "Días entre o fin do período e a emisión",
+            "arrastre_inicial_kwh": "kWh con desconto acumulados (arrastre)",
+            "name": "Nome"
+          },
+          "data_description": {
+            "fin_ultima_factura": "Fin da última factura: é o inicio do período en curso. Ao reconfigurar proponse o que rexe agora; se o cambias, o período en curso pasa a comezar ese día (tamén cara a atrás) e recalcúlanse os períodos estimados posteriores.",
+            "dias_hasta_emision": "Entre 0 e 30 días.",
+            "arrastre_inicial_kwh": "Os kWh bonificables que che sobraron nos últimos 12 meses e que aínda non gastaches. Se non o sabes, deixa 0: corrixirase ao conciliar as facturas."
           }
         },
         "fuente": {
@@ -568,40 +646,6 @@
           "description": "Escolle o medidor: calquera sensor de enerxía acumulada (kWh ou Wh, total ou total_increasing) de calquera marca (Shelly, Emporia, IoTaWatt, lector P1/DSMR, pinza Tuya/Zigbee, un utility_meter ou unha integración de Riemann…). Na opción avanzada, unha estatística externa que importe a curva horaria.",
           "data": {
             "fuente": "Fonte"
-          }
-        },
-        "factura": {
-          "title": "Factura",
-          "description": "A data de fin da última factura fixa o período de facturación en curso. Se non a sabes, déixaa baleira: poderase axustar ao conciliar a primeira factura.",
-          "data": {
-            "fin_ultima_factura": "Fin da última factura",
-            "dias_hasta_emision": "Días entre o fin do período e a emisión",
-            "alquiler_contador_eur_mes": "Aluguer do contador (€/mes)",
-            "arrastre_inicial_kwh": "kWh con desconto acumulados (arrastre)",
-            "codigo_postal": "Código postal (para as opcións da CNMC)",
-            "comparar_mensual": "Comparar tarifas cada mes",
-            "comparar_fin_de_mes": "Completar o histórico de comparativas a fin de mes",
-            "segunda_opinion_cnmc": "Comprobar cada factura coa CNMC",
-            "comparador_destino": "Enviar a comparativa de tarifas a",
-            "comparador_envio": "Cando enviala",
-            "comparador_umbral_eur": "Aforro mínimo para enviala (€/ano)",
-            "comparador_formato": "Formato da mensaxe",
-            "factura_en_curso": "Factura en curso",
-            "conservar_facturas": "Meses de facturas que se conservan"
-          },
-          "data_description": {
-            "arrastre_inicial_kwh": "Os kWh bonificables que che sobraron nos últimos 12 meses e que aínda non gastaches. Se non o sabes, deixa 0: corrixirase ao conciliar as facturas.",
-            "codigo_postal": "Opcional: só fai falta para as opcións de abaixo, que envían datos á CNMC. Comparar tarifas envía o código postal, as potencias e os kWh anuais por período. Comprobar cada factura envía ademais o consumo hora a hora do período e o tipo de bono. Sen esas opcións non se envía nada.",
-            "comparar_mensual": "O día 2 de cada mes compara os teus últimos 12 meses coas ofertas da CNMC e deixa unha notificación. Necesita o código postal.",
-            "comparar_fin_de_mes": "Completar o histórico: se no mes non se comparou, compara o último día (ás 21:43) sen notificación nin envío, só para encher o histórico de comparativas da tarxeta. Envía á CNMC o mesmo ca «Comparar tarifas cada mes». Necesita o código postal.",
-            "segunda_opinion_cnmc": "Ao introducir unha factura real, a integración pídelle a mesma factura ao simulador oficial da CNMC (cos kWh do contador da factura) e avísate se non cadra. Envíanse o consumo hora a hora do período, as potencias, o tipo de bono e o código postal (sen CUPS). Necesita o código postal.",
-            "comparador_destino": "Opcional. Unha entidade notify (un chat de Telegram, o móbil…). Para Telegram cómpre a integración Telegram bot configurada en Home Assistant. Ademais da notificación de Home Assistant, a comparativa (botón ou mensual) envíase alí.",
-            "comparador_umbral_eur": "Só con «Só se hai unha oferta que aforre»: a mellor oferta ten que aforrar máis ca isto ao ano.",
-            "fin_ultima_factura": "Fin da última factura: é o inicio do período en curso. Ao reconfigurar proponse o que rexe agora; se o cambias, o período en curso pasa a comezar ese día (tamén cara a atrás) e recalcúlanse os períodos estimados posteriores.",
-            "dias_hasta_emision": "Entre 0 e 30 días.",
-            "alquiler_contador_eur_mes": "Entre 0 e 5 €.",
-            "factura_en_curso": "Mentres a fonte non publicou as últimas horas (Datadis tarda de 1 a 5 días): estimalas co teu consumo das últimas semanas (cifras provisionais, marcadas con ≈) ou amosar só o recibido («datos ata …»). A previsión ao peche sempre as estima, e os kWh bonificables restantes cóntanas como gastadas.",
-            "conservar_facturas": "Entre 13 e 120. As que pasen de 13 só se gardan para exportalas e para o resumo por ano: os cálculos usan sempre as 13 últimas. Se o baixas e sobran facturas, avísase antes de borralas."
           }
         },
         "recorte_facturas": {
@@ -712,7 +756,7 @@
         "rango_dias_emision": "Debe estar entre 0 e 30 días.",
         "rango_arrastre": "Debe estar entre 0 e 5000 kWh.",
         "rango_alquiler": "Debe estar entre 0 e 5 € ao mes.",
-        "rango_umbral": "Debe estar entre 0 e 5000 € ao ano.",
+        "rango_umbral": "O aforro mínimo debe estar entre 0 e 5000 € ao ano.",
         "rango_kwh": "Debe estar entre 0 e 100000 kWh.",
         "rango_total": "Debe estar entre 0 e 100000 €.",
         "rango_conservar": "Debe estar entre 13 e 120.",
@@ -744,28 +788,51 @@
           "description": "Unha mensaxe pola mañá cos prezos de hoxe e outra pola noite cos de mañá comparados cos de hoxe, como gráfico de barras feito con emojis.",
           "data": {
             "destino": "Destino",
-            "suministro": "Subministración (consumo e factura)",
-            "hoy_activo": "Enviar o resumo de hoxe",
-            "hoy_hora": "Hora do resumo de hoxe",
-            "manana_activo": "Enviar o resumo de mañá",
-            "manana_hora": "Hora do resumo de mañá",
-            "franjas_hoy": "Mellores franxas de hoxe",
-            "franjas_manana": "Mellores franxas de mañá",
-            "duracion_franja": "Horas de cada franxa",
-            "incluir_consumo": "Incluír o consumo e o custo de hoxe",
-            "incluir_factura": "Incluír a factura en curso",
-            "color_valle": "Cor nos días val",
-            "mostrar_periodo": "Indicar o período de cada hora (laborables)",
-            "formato_tabla": "Formato da táboa",
-            "resto_hoy": "Pola noite, incluír as horas que quedan de hoxe"
+            "suministro": "Subministración (consumo e factura)"
           },
           "data_description": {
-            "destino": "Calquera entidade de notificación. Para Telegram, configura antes a integración Telegram bot en Home Assistant (crea unha entidade de notificación por cada chat permitido); a mensaxe vai con formato (columnas aliñadas) e non fai falta escribir o ID do chat.",
-            "manana_hora": "ESIOS publica os prezos de mañá arredor das 20:20. Se aínda non están, vólvese tentar cada 10 minutos ata as 23:00.",
-            "color_valle": "Nas fins de semana e nos festivos todo o día é val: con «laborables», as súas horas coloréanse comparándoas cos 5 días laborables anteriores.",
-            "mostrar_periodo": "Despois da hora, P punta, C chan ou V val. Nas fins de semana e nos festivos todo o día é val e non se indica.",
-            "formato_tabla": "Como se debuxa cada hora. En «Dúas columnas» non caben as frechas fronte a hoxe.",
-            "resto_hoy": "Antes das 24 horas de mañá, as que quedan de hoxe para comparalas. As frechas fronte a hoxe saen igual."
+            "destino": "Calquera entidade de notificación. Para Telegram, configura antes a integración Telegram bot en Home Assistant (crea unha entidade de notificación por cada chat permitido); a mensaxe vai con formato (columnas aliñadas) e non fai falta escribir o ID do chat."
+          },
+          "sections": {
+            "cuando": {
+              "name": "Cando se envía",
+              "data": {
+                "hoy_activo": "Enviar o resumo de hoxe",
+                "hoy_hora": "Hora do resumo de hoxe",
+                "manana_activo": "Enviar o resumo de mañá",
+                "manana_hora": "Hora do resumo de mañá"
+              },
+              "data_description": {
+                "manana_hora": "ESIOS publica os prezos de mañá arredor das 20:20. Se aínda non están, vólvese tentar cada 10 minutos ata as 23:00."
+              }
+            },
+            "contenido": {
+              "name": "Que inclúe",
+              "data": {
+                "franjas_hoy": "Mellores franxas de hoxe",
+                "franjas_manana": "Mellores franxas de mañá",
+                "duracion_franja": "Horas de cada franxa",
+                "incluir_consumo": "Incluír o consumo e o custo de hoxe",
+                "incluir_factura": "Incluír a factura en curso",
+                "resto_hoy": "Pola noite, incluír as horas que quedan de hoxe"
+              },
+              "data_description": {
+                "resto_hoy": "Antes das 24 horas de mañá, as que quedan de hoxe para comparalas. As frechas fronte a hoxe saen igual."
+              }
+            },
+            "aspecto": {
+              "name": "Aspecto da táboa",
+              "data": {
+                "formato_tabla": "Formato da táboa",
+                "mostrar_periodo": "Indicar o período de cada hora (laborables)",
+                "color_valle": "Cor nos días val"
+              },
+              "data_description": {
+                "formato_tabla": "Como se debuxa cada hora. En «Dúas columnas» non caben as frechas fronte a hoxe.",
+                "mostrar_periodo": "Despois da hora, P punta, C chan ou V val. Nas fins de semana e nos festivos todo o día é val e non se indica.",
+                "color_valle": "Nas fins de semana e nos festivos todo o día é val: con «laborables», as súas horas coloréanse comparándoas cos 5 días laborables anteriores."
+              }
+            }
           }
         },
         "reconfigure": {
@@ -773,28 +840,51 @@
           "description": "Unha mensaxe pola mañá cos prezos de hoxe e outra pola noite cos de mañá comparados cos de hoxe, como gráfico de barras feito con emojis.",
           "data": {
             "destino": "Destino",
-            "suministro": "Subministración (consumo e factura)",
-            "hoy_activo": "Enviar o resumo de hoxe",
-            "hoy_hora": "Hora do resumo de hoxe",
-            "manana_activo": "Enviar o resumo de mañá",
-            "manana_hora": "Hora do resumo de mañá",
-            "franjas_hoy": "Mellores franxas de hoxe",
-            "franjas_manana": "Mellores franxas de mañá",
-            "duracion_franja": "Horas de cada franxa",
-            "incluir_consumo": "Incluír o consumo e o custo de hoxe",
-            "incluir_factura": "Incluír a factura en curso",
-            "color_valle": "Cor nos días val",
-            "mostrar_periodo": "Indicar o período de cada hora (laborables)",
-            "formato_tabla": "Formato da táboa",
-            "resto_hoy": "Pola noite, incluír as horas que quedan de hoxe"
+            "suministro": "Subministración (consumo e factura)"
           },
           "data_description": {
-            "destino": "Calquera entidade de notificación. Para Telegram, configura antes a integración Telegram bot en Home Assistant (crea unha entidade de notificación por cada chat permitido); a mensaxe vai con formato (columnas aliñadas) e non fai falta escribir o ID do chat.",
-            "manana_hora": "ESIOS publica os prezos de mañá arredor das 20:20. Se aínda non están, vólvese tentar cada 10 minutos ata as 23:00.",
-            "color_valle": "Nas fins de semana e nos festivos todo o día é val: con «laborables», as súas horas coloréanse comparándoas cos 5 días laborables anteriores.",
-            "mostrar_periodo": "Despois da hora, P punta, C chan ou V val. Nas fins de semana e nos festivos todo o día é val e non se indica.",
-            "formato_tabla": "Como se debuxa cada hora. En «Dúas columnas» non caben as frechas fronte a hoxe.",
-            "resto_hoy": "Antes das 24 horas de mañá, as que quedan de hoxe para comparalas. As frechas fronte a hoxe saen igual."
+            "destino": "Calquera entidade de notificación. Para Telegram, configura antes a integración Telegram bot en Home Assistant (crea unha entidade de notificación por cada chat permitido); a mensaxe vai con formato (columnas aliñadas) e non fai falta escribir o ID do chat."
+          },
+          "sections": {
+            "cuando": {
+              "name": "Cando se envía",
+              "data": {
+                "hoy_activo": "Enviar o resumo de hoxe",
+                "hoy_hora": "Hora do resumo de hoxe",
+                "manana_activo": "Enviar o resumo de mañá",
+                "manana_hora": "Hora do resumo de mañá"
+              },
+              "data_description": {
+                "manana_hora": "ESIOS publica os prezos de mañá arredor das 20:20. Se aínda non están, vólvese tentar cada 10 minutos ata as 23:00."
+              }
+            },
+            "contenido": {
+              "name": "Que inclúe",
+              "data": {
+                "franjas_hoy": "Mellores franxas de hoxe",
+                "franjas_manana": "Mellores franxas de mañá",
+                "duracion_franja": "Horas de cada franxa",
+                "incluir_consumo": "Incluír o consumo e o custo de hoxe",
+                "incluir_factura": "Incluír a factura en curso",
+                "resto_hoy": "Pola noite, incluír as horas que quedan de hoxe"
+              },
+              "data_description": {
+                "resto_hoy": "Antes das 24 horas de mañá, as que quedan de hoxe para comparalas. As frechas fronte a hoxe saen igual."
+              }
+            },
+            "aspecto": {
+              "name": "Aspecto da táboa",
+              "data": {
+                "formato_tabla": "Formato da táboa",
+                "mostrar_periodo": "Indicar o período de cada hora (laborables)",
+                "color_valle": "Cor nos días val"
+              },
+              "data_description": {
+                "formato_tabla": "Como se debuxa cada hora. En «Dúas columnas» non caben as frechas fronte a hoxe.",
+                "mostrar_periodo": "Despois da hora, P punta, C chan ou V val. Nas fins de semana e nos festivos todo o día é val e non se indica.",
+                "color_valle": "Nas fins de semana e nos festivos todo o día é val: con «laborables», as súas horas coloréanse comparándoas cos 5 días laborables anteriores."
+              }
+            }
           }
         }
       },
@@ -802,9 +892,9 @@
         "reconfigure_successful": "Resumo actualizado."
       },
       "error": {
-        "rango_franjas": "Debe estar entre 0 e 6.",
-        "rango_duracion": "Debe estar entre 1 e 6 horas.",
-        "hora_no_valida": "Esa hora non é válida."
+        "rango_franjas": "O número de franxas debe estar entre 0 e 6.",
+        "rango_duracion": "As horas de cada franxa deben estar entre 1 e 6.",
+        "hora_no_valida": "Unha das horas non é válida."
       }
     },
     "datadis": {
@@ -836,6 +926,11 @@
             "importar_csv": "Importar un CSV de datadis.es",
             "historico": "Descargar o histórico completo",
             "cuenta": "Cambiar usuario ou contrasinal"
+          },
+          "menu_option_descriptions": {
+            "importar_csv": "Sube o ficheiro de consumo descargado da web de Datadis.",
+            "historico": "Ata dous anos de consumo horario, en segundo plano.",
+            "cuenta": "Actualiza o acceso desta conta de Datadis."
           }
         },
         "importar_csv": {
@@ -1044,7 +1139,7 @@
       "message": "A subministración non ten destino para a comparativa: escólleo nas opcións da subministración."
     },
     "comparar_sin_codigo_postal": {
-      "message": "Falta o código postal da subministración: engádeo coa roda dentada ⚙ da subministración (Reconfigurar) para comparar tarifas."
+      "message": "Falta o código postal da subministración: engádeo coa roda dentada ⚙ da subministración (Reconfigurar → Comparar tarifas e CNMC) para comparar tarifas."
     },
     "comparar_sin_datos": {
       "message": "Aínda non hai ningún período de factura pechado: cómpre polo menos un para comparar."

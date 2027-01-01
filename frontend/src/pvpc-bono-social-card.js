@@ -15,7 +15,7 @@
 
 import { LitElement, css, html, nothing, svg } from "lit";
 
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 const ETIQUETA = "pvpc-bono-social-card";
 const COLORES = ["var(--pvpc-bs-verde)", "var(--pvpc-bs-amarillo)", "var(--pvpc-bs-naranja)", "var(--pvpc-bs-rojo)"];
 const COLOR_PERIODO = { P1: 3, P2: 2, P3: 0 };
@@ -1232,7 +1232,7 @@ class PvpcBonoSocialCard extends LitElement {
     const a = estado.attributes || {};
     const hoy = serie(a);
     const mananaTodo = serie(a, true);
-    // «Mostrar mañana» va por separado en la gráfica (next_day) y en los mínimos y máximos.
+    // Mañana va por separado en la gráfica (next_day) y en los mínimos y máximos.
     const manana = this._config.next_day ? mananaTodo : [];
     const mananaExtremos = this._config.extremos_manana !== false ? mananaTodo : [];
     const coloresHoy = Array.isArray(a.colores_hoy) && a.colores_hoy.length === hoy.length ? a.colores_hoy : coloresPorRango(hoy);
@@ -3580,7 +3580,7 @@ const TEXTOS_EDITOR = {
       factura: "Importes de la factura",
       extremos: "Mínimos y máximos",
       grafica: "Gráfica de precios",
-      facturas: "Facturas",
+      facturas: "Gráfica de facturas",
       avanzado: "Avanzado",
     },
     opciones: {
@@ -3601,8 +3601,8 @@ const TEXTOS_EDITOR = {
       details: "Mostrar mínimos y máximos",
       extremos: "Disposición",
       graph: "Mostrar la gráfica",
-      next_day: "Mostrar mañana",
-      extremos_manana: "Mostrar mañana",
+      next_day: "Mañana en la gráfica",
+      extremos_manana: "Mañana en los mínimos y máximos",
       icon_color: "Color del icono",
       colores: "Colores de la gráfica",
       grosor: "Grosor de las líneas",
@@ -3663,7 +3663,7 @@ const TEXTOS_EDITOR = {
       factura: "Bill amounts",
       extremos: "Min and max",
       grafica: "Price chart",
-      facturas: "Bills",
+      facturas: "Bills chart",
       avanzado: "Advanced",
     },
     opciones: {
@@ -3684,8 +3684,8 @@ const TEXTOS_EDITOR = {
       details: "Show min and max",
       extremos: "Layout",
       graph: "Show the chart",
-      next_day: "Show tomorrow",
-      extremos_manana: "Show tomorrow",
+      next_day: "Tomorrow on the chart",
+      extremos_manana: "Tomorrow in the min and max",
       icon_color: "Icon colour",
       colores: "Chart colours",
       grosor: "Line width",
@@ -3746,7 +3746,7 @@ const TEXTOS_EDITOR = {
       factura: "Imports de la factura",
       extremos: "Mínims i màxims",
       grafica: "Gràfic de preus",
-      facturas: "Factures",
+      facturas: "Gràfic de factures",
       avanzado: "Avançat",
     },
     opciones: {
@@ -3767,8 +3767,8 @@ const TEXTOS_EDITOR = {
       details: "Mostrar mínims i màxims",
       extremos: "Disposició",
       graph: "Mostrar el gràfic",
-      next_day: "Mostrar demà",
-      extremos_manana: "Mostrar demà",
+      next_day: "Demà al gràfic",
+      extremos_manana: "Demà als mínims i màxims",
       icon_color: "Color de la icona",
       colores: "Colors del gràfic",
       grosor: "Gruix de les línies",
@@ -3830,7 +3830,7 @@ const TEXTOS_EDITOR = {
       factura: "Importes da factura",
       extremos: "Mínimos e máximos",
       grafica: "Gráfica de prezos",
-      facturas: "Facturas",
+      facturas: "Gráfica de facturas",
       avanzado: "Avanzado",
     },
     opciones: {
@@ -3851,8 +3851,8 @@ const TEXTOS_EDITOR = {
       details: "Amosar mínimos e máximos",
       extremos: "Disposición",
       graph: "Amosar a gráfica",
-      next_day: "Amosar mañá",
-      extremos_manana: "Amosar mañá",
+      next_day: "Mañá na gráfica",
+      extremos_manana: "Mañá nos mínimos e máximos",
       icon_color: "Cor da icona",
       colores: "Cores da gráfica",
       grosor: "Grosor das liñas",
@@ -3914,7 +3914,7 @@ const TEXTOS_EDITOR = {
       factura: "Fakturaren zenbatekoak",
       extremos: "Gutxienekoak eta gehienekoak",
       grafica: "Prezioen grafikoa",
-      facturas: "Fakturak",
+      facturas: "Fakturen grafikoa",
       avanzado: "Aurreratua",
     },
     opciones: {
@@ -3935,8 +3935,8 @@ const TEXTOS_EDITOR = {
       details: "Erakutsi gutxienekoak eta gehienekoak",
       extremos: "Antolaera",
       graph: "Erakutsi grafikoa",
-      next_day: "Erakutsi bihar",
-      extremos_manana: "Erakutsi bihar",
+      next_day: "Bihar grafikoan",
+      extremos_manana: "Bihar gutxieneko eta gehienekoetan",
       icon_color: "Ikonoaren kolorea",
       colores: "Grafikoaren koloreak",
       grosor: "Marren lodiera",
@@ -3991,6 +3991,16 @@ const TEXTOS_EDITOR = {
   },
 };
 
+/**
+ * HA 2026.6 o posterior: la tarjeta sale entre las propuestas al elegir una entidad en «Añadir tarjeta».
+ * Solo para el sensor del precio de la integración; las versiones anteriores de HA no la llaman.
+ */
+function sugerencia(hass, entityId) {
+  const e = hass?.entities?.[entityId];
+  if (e?.platform !== "pvpc_bonosocial" || e.translation_key !== "precio") return null;
+  return { config: { type: `custom:${ETIQUETA}`, ...PvpcBonoSocialCard.getStubConfig(hass), entity: entityId } };
+}
+
 if (!customElements.get(ETIQUETA)) {
   customElements.define(ETIQUETA, PvpcBonoSocialCard);
   customElements.define(ETIQUETA_EDITOR, PvpcBonoSocialCardEditor);
@@ -4000,6 +4010,7 @@ if (!customElements.get(ETIQUETA)) {
     name: "PVPC + Bono Social",
     description: textosEditor(idiomaPagina()).descripcion,
     preview: true,
+    getEntitySuggestion: sugerencia,
     documentationURL: "https://github.com/BaRDaHL/pvpc_bonosocial",
   });
   console.info(`%c PVPC + Bono Social %c ${VERSION} `, "background:#43a047;color:#fff", "");

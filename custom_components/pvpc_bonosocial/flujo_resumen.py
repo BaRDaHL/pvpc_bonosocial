@@ -11,6 +11,7 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigSubentryFlow, SubentryFlowResult
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.selector import (
     BooleanSelector,
@@ -42,7 +43,14 @@ from .const import (
     SUBENTRY_SUMINISTRO,
 )
 from .resumen import FORMATOS_TABLA
-from .validacion import HoraConAviso, NumeroConAviso, errores_de_rango, hora_valida
+from .validacion import (
+    HoraConAviso,
+    NumeroConAviso,
+    aplanar,
+    errores_de_rango,
+    errores_en_secciones,
+    hora_valida,
+)
 
 POR_DEFECTO: dict[str, Any] = {
     CONF_HOY_ACTIVO: True,
@@ -69,6 +77,28 @@ _RANGOS = {
 }
 
 
+def _desplegable(opciones: Any, clave: str) -> SelectSelector:
+    return SelectSelector(
+        SelectSelectorConfig(options=list(opciones), translation_key=clave, mode=SelectSelectorMode.DROPDOWN)
+    )
+
+
+# Secciones plegables del formulario. HA devuelve sus campos anidados: al guardar se aplanan, y los
+# datos de la subentrada siguen teniendo las claves de siempre.
+SECCIONES: dict[str, tuple[str, ...]] = {
+    "cuando": (CONF_HOY_ACTIVO, CONF_HOY_HORA, CONF_MANANA_ACTIVO, CONF_MANANA_HORA),
+    "contenido": (
+        CONF_FRANJAS_HOY,
+        CONF_FRANJAS_MANANA,
+        CONF_DURACION_FRANJA,
+        CONF_INCLUIR_CONSUMO,
+        CONF_INCLUIR_FACTURA,
+        CONF_RESTO_HOY,
+    ),
+    "aspecto": (CONF_FORMATO_TABLA, CONF_MOSTRAR_PERIODO, CONF_COLOR_VALLE),
+}
+
+
 class ResumenSubentryFlow(ConfigSubentryFlow):
     """Añadir o cambiar un resumen de precios por notificación."""
 
@@ -89,6 +119,7 @@ class ResumenSubentryFlow(ConfigSubentryFlow):
         }
         errores: dict[str, str] = {}
         if user_input is not None:
+            user_input = aplanar(user_input, SECCIONES)
             errores = errores_de_rango(user_input, _RANGOS)
             errores.update(
                 {
@@ -128,37 +159,27 @@ class ResumenSubentryFlow(ConfigSubentryFlow):
                     mode=SelectSelectorMode.DROPDOWN,
                 )
             )
-        campos.update(
-            {
-                vol.Required(CONF_HOY_ACTIVO, default=actual[CONF_HOY_ACTIVO]): BooleanSelector(),
-                vol.Required(CONF_HOY_HORA, default=actual[CONF_HOY_HORA]): HoraConAviso(),
-                vol.Required(CONF_MANANA_ACTIVO, default=actual[CONF_MANANA_ACTIVO]): BooleanSelector(),
-                vol.Required(CONF_MANANA_HORA, default=actual[CONF_MANANA_HORA]): HoraConAviso(),
-                vol.Required(CONF_FRANJAS_HOY, default=actual[CONF_FRANJAS_HOY]): _FRANJAS,
-                vol.Required(CONF_FRANJAS_MANANA, default=actual[CONF_FRANJAS_MANANA]): _FRANJAS,
-                vol.Required(CONF_DURACION_FRANJA, default=actual[CONF_DURACION_FRANJA]): _RANGOS[
-                    CONF_DURACION_FRANJA
-                ],
-                vol.Required(CONF_INCLUIR_CONSUMO, default=actual[CONF_INCLUIR_CONSUMO]): BooleanSelector(),
-                vol.Required(CONF_INCLUIR_FACTURA, default=actual[CONF_INCLUIR_FACTURA]): BooleanSelector(),
-                vol.Required(CONF_FORMATO_TABLA, default=actual[CONF_FORMATO_TABLA]): SelectSelector(
-                    SelectSelectorConfig(
-                        options=list(FORMATOS_TABLA),
-                        translation_key=CONF_FORMATO_TABLA,
-                        mode=SelectSelectorMode.DROPDOWN,
-                    )
-                ),
-                vol.Required(CONF_MOSTRAR_PERIODO, default=actual[CONF_MOSTRAR_PERIODO]): BooleanSelector(),
-                vol.Required(CONF_RESTO_HOY, default=actual[CONF_RESTO_HOY]): BooleanSelector(),
-                vol.Required(CONF_COLOR_VALLE, default=actual[CONF_COLOR_VALLE]): SelectSelector(
-                    SelectSelectorConfig(
-                        options=list(COLORES_VALLE),
-                        translation_key="color_valle",
-                        mode=SelectSelectorMode.DROPDOWN,
-                    )
-                ),
-            }
-        )
+        selectores: dict[str, Any] = {
+            CONF_HOY_ACTIVO: BooleanSelector(),
+            CONF_HOY_HORA: HoraConAviso(),
+            CONF_MANANA_ACTIVO: BooleanSelector(),
+            CONF_MANANA_HORA: HoraConAviso(),
+            **_RANGOS,
+            CONF_INCLUIR_CONSUMO: BooleanSelector(),
+            CONF_INCLUIR_FACTURA: BooleanSelector(),
+            CONF_RESTO_HOY: BooleanSelector(),
+            CONF_FORMATO_TABLA: _desplegable(FORMATOS_TABLA, CONF_FORMATO_TABLA),
+            CONF_MOSTRAR_PERIODO: BooleanSelector(),
+            CONF_COLOR_VALLE: _desplegable(COLORES_VALLE, "color_valle"),
+        }
+        errores = errores_en_secciones(errores, SECCIONES)
+        for seccion, claves in SECCIONES.items():
+            # Abierta la de las horas y cualquiera con un error; las demás, plegadas.
+            abierta = seccion == "cuando" or seccion in errores
+            campos[vol.Required(seccion)] = section(
+                vol.Schema({vol.Required(c, default=actual[c]): selectores[c] for c in claves}),
+                {"collapsed": not abierta},
+            )
         return self.async_show_form(step_id=step_id, data_schema=vol.Schema(campos), errors=errores)
 
     def _titulo(self, destino: str) -> str:

@@ -75,7 +75,7 @@ Está en el **Marketplace** de Home Assistant (antes HACS): no hace falta añadi
 
 ### Fuente del consumo
 
-Se elige al añadir el suministro y se cambia cuando quieras (rueda ⚙ del suministro → **Cambiar datos del suministro**) sin perder facturas ni estadísticas:
+Se elige al añadir el suministro y se cambia cuando quieras (rueda ⚙ del suministro → **Fuente del consumo**) sin perder facturas ni estadísticas:
 
 - **Un medidor**: cualquier sensor de energía de Home Assistant (Shelly, Emporia, IoTaWatt, lector P1, pinza Zigbee…). Lo más al día.
 - **Datadis**: la curva oficial del contador. Va con 1 a 5 días de retraso; lo que falta se estima (≈) hasta que llega.
@@ -88,7 +88,7 @@ Si la fuente deja de dar datos (un día con medidor, una semana con Datadis), sa
 
 ### En la tarjeta
 
-Al pulsar el icono se abre la tarjeta completa con cuatro botones: **Subir factura** (un PDF, varios o un ZIP, o a mano; revisas los datos antes de guardar), **Exportar** (tus facturas en Excel o CSV y un resumen por año), **Comparar tarifas** e **Histórico** (las 3 mejores ofertas de cada mes). Si quieres un mes en el histórico aunque no compares, marca **Completar el histórico de comparativas a fin de mes** en el paso *Factura* del suministro.
+Al pulsar el icono se abre la tarjeta completa con cuatro botones: **Subir factura** (un PDF, varios o un ZIP, o a mano; revisas los datos antes de guardar), **Exportar** (tus facturas en Excel o CSV y un resumen por año), **Comparar tarifas** e **Histórico** (las 3 mejores ofertas de cada mes). Si quieres un mes en el histórico aunque no compares, marca **Completar el histórico de comparativas a fin de mes** en la rueda ⚙ del suministro → **Comparar tarifas y CNMC**.
 
 ### Documentación
 
@@ -159,7 +159,7 @@ It is in the Home Assistant **Marketplace** (formerly HACS): no custom repositor
 
 ### Consumption source
 
-Chosen when adding the supply and changeable at any time (supply gear ⚙ → **Change supply details**) without losing bills or statistics:
+Chosen when adding the supply and changeable at any time (supply gear ⚙ → **Consumption source**) without losing bills or statistics:
 
 - **A meter**: any Home Assistant energy sensor (Shelly, Emporia, IoTaWatt, P1 reader, Zigbee clamp…). The most up to date.
 - **Datadis**: the official meter curve. It lags 1 to 5 days; what is missing is estimated (≈) until it arrives.
@@ -172,7 +172,7 @@ If the source stops sending data (a day with a meter, a week with Datadis), a Re
 
 ### In the card
 
-Tap the icon to open the full card with four buttons: **Upload bill** (a PDF, several or a ZIP, or by hand; you check the data before saving), **Export** (your bills as Excel or CSV and a summary by year), **Compare tariffs** and **History** (the top 3 offers of each month). To get a month in the history even if you do not compare, tick **Complete the comparison history at month end** in the supply *Bill* step.
+Tap the icon to open the full card with four buttons: **Upload bill** (a PDF, several or a ZIP, or by hand; you check the data before saving), **Export** (your bills as Excel or CSV and a summary by year), **Compare tariffs** and **History** (the top 3 offers of each month). To get a month in the history even if you do not compare, tick **Complete the comparison history at month end** in the supply gear ⚙ → **Compare tariffs and CNMC**.
 
 ### Documentation
 

@@ -6,7 +6,7 @@ en inglés («value must be at most 15.0»). Por eso los rangos se comprueban en
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -50,6 +50,25 @@ def errores_de_rango(datos: Mapping[str, Any], campos: Mapping[str, NumeroConAvi
         if valor is not None and not selector.config["min"] <= valor <= selector.config["max"]:
             errores[campo] = selector.clave_error
     return errores
+
+
+def aplanar(datos: Mapping[str, Any], secciones: Iterable[str]) -> dict[str, Any]:
+    """Los campos de las secciones plegables, que HA devuelve anidados, al mismo nivel que los demás."""
+    planos = {k: v for k, v in datos.items() if k not in secciones}
+    for seccion in secciones:
+        planos.update(datos.get(seccion) or {})
+    return planos
+
+
+def errores_en_secciones(
+    errores: Mapping[str, str], secciones: Mapping[str, Iterable[str]]
+) -> dict[str, str]:
+    """El frontend no enseña los errores de los campos de una sección: se ponen en la propia sección."""
+    de = {campo: seccion for seccion, campos in secciones.items() for campo in campos}
+    salida: dict[str, str] = {}
+    for campo, error in errores.items():
+        salida.setdefault(de.get(campo, campo), error)
+    return salida
 
 
 def hora_valida(texto: str) -> bool:

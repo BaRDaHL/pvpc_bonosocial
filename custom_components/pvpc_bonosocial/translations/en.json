@@ -432,11 +432,11 @@
     },
     "falta_fecha_factura": {
       "title": "Last bill date missing for «{suministro}»",
-      "description": "The end date of the last bill is needed to know which period is being billed (the bill shows «from X to Y»: it is Y). Add it in Settings → Devices & services → PVPC + Bono Social → gear icon ⚙ of «{suministro}» (Reconfigure)."
+      "description": "The end date of the last bill is needed to know which period is being billed (the bill shows «from X to Y»: it is Y). Add it in Settings → Devices & services → PVPC + Bono Social → gear icon ⚙ of «{suministro}» (Reconfigure → Period settings)."
     },
     "dias_sin_factura": {
       "title": "Days without a bill in “{suministro}”",
-      "description": "Between two billing periods of “{suministro}” there are days not covered by any bill: {huecos}. Those days are not counted in the tariff comparison or in the social bonus carry-over. If you have the real bill that covers them, enter it in Settings → Devices & services → PVPC + Bono Social → gear ⚙ of “{suministro}” (Reconfigure) → Real bill. This notice disappears when there are no gaps left."
+      "description": "Between two billing periods of “{suministro}” there are days not covered by any bill: {huecos}. Those days are not counted in the tariff comparison or in the social bonus carry-over. If you have the real bill that covers them, enter it in Settings → Devices & services → PVPC + Bono Social → gear ⚙ of “{suministro}” (Reconfigure) → Add a bill. This notice disappears when there are no gaps left."
     },
     "usar_estadistica_coste": {
       "title": "Use the PVPC + Bono Social cost in the Energy dashboard («{suministro}»)",
@@ -522,45 +522,123 @@
       "step": {
         "user": {
           "title": "Add supply",
-          "description": "Electricity contract of this supply (PVPC with the reference retailer).",
+          "description": "Electricity contract of this supply (PVPC with the reference retailer). Everything else (comparing tariffs, stored bills…) can be changed later with the ⚙ gear.",
           "data": {
             "name": "Name",
             "potencia_p1_kw": "Contracted power P1 (peak)",
             "potencia_p2_kw": "Contracted power P2 (off-peak)",
             "bono": "Bono social (social discount)",
             "categoria": "Household",
+            "alquiler_contador_eur_mes": "Meter rental (€/month)",
             "tipo_fuente": "Consumption source"
           },
           "data_description": {
-            "categoria": "Sets the yearly discounted kWh limit (RD 897/2017). Required with bono social.",
-            "tipo_fuente": "Where the hourly consumption comes from. With Datadis recent figures are provisional (Datadis publishes days late). Without a source, the current bill is a rough forecast from the last real bill, and there is no cost today nor remaining discounted kWh.",
             "potencia_p1_kw": "Between 0.1 and 15 kW.",
-            "potencia_p2_kw": "Between 0.1 and 15 kW."
+            "potencia_p2_kw": "Between 0.1 and 15 kW.",
+            "categoria": "Sets the yearly discounted kWh limit (RD 897/2017). Required with bono social.",
+            "alquiler_contador_eur_mes": "Between €0 and €5.",
+            "tipo_fuente": "Where the hourly consumption comes from. With Datadis recent figures are provisional (Datadis publishes days late). Without a source, the current bill is a rough forecast from the last real bill, and there is no cost today nor remaining discounted kWh."
           }
         },
         "reconfigure": {
           "title": "Supply",
           "description": "What do you want to do?",
           "menu_options": {
-            "factura_real": "Enter actual bill",
-            "datos": "Change supply details"
+            "factura_real": "Add a bill",
+            "comparativa": "Compare tariffs and CNMC",
+            "facturas": "Stored and current bills",
+            "contrato": "Contract and social bonus",
+            "consumo": "Consumption source",
+            "periodo": "Period settings"
+          },
+          "menu_option_descriptions": {
+            "factura_real": "PDF, ZIP with several, exported CSV or by hand.",
+            "comparativa": "Postal code, monthly comparison, messages and bill checks.",
+            "facturas": "How many months are kept and how the current bill is estimated.",
+            "contrato": "Contracted power, bonus, household and meter rental.",
+            "consumo": "Meter, Datadis or both, and the Shelly's memory.",
+            "periodo": "Advanced: end of the last bill, days until issue, carry-over and name."
           }
         },
-        "datos": {
-          "title": "Change supply details",
+        "comparativa": {
+          "title": "Compare tariffs and CNMC",
           "data": {
-            "name": "Name",
+            "codigo_postal": "Postal code",
+            "segunda_opinion_cnmc": "Check each bill with the CNMC",
+            "comparar_mensual": "Compare tariffs every month",
+            "comparar_fin_de_mes": "Complete the comparison history at month end"
+          },
+          "data_description": {
+            "codigo_postal": "Optional: only needed for the options below, which send data to the CNMC. Comparing tariffs sends the postal code, the contracted power and the yearly kWh per period. Checking each bill also sends the hourly consumption of the period and the type of social bonus. Without those options nothing is sent.",
+            "segunda_opinion_cnmc": "When you enter an actual bill, the integration asks the official CNMC simulator for the same bill (with the bill's meter kWh) and warns you if it does not match. Hourly consumption, power, bonus type and postcode are sent (no CUPS). Needs the postcode.",
+            "comparar_mensual": "On the 2nd of every month, compares your last 12 months with the CNMC offers and leaves a notification. Needs the postal code.",
+            "comparar_fin_de_mes": "Complete the history: if there has been no comparison during the month, compares on the last day (at 21:43) without notification or message, only to fill in the card's comparison history. Sends the CNMC the same as “Compare tariffs every month”. Needs the postal code."
+          },
+          "sections": {
+            "envio": {
+              "name": "Sending the comparison",
+              "data": {
+                "comparador_destino": "Send the tariff comparison to",
+                "comparador_envio": "When to send it",
+                "comparador_umbral_eur": "Minimum saving to send it (€/year)",
+                "comparador_formato": "Message format"
+              },
+              "data_description": {
+                "comparador_destino": "Optional. A notify entity (a Telegram chat, your phone…). Telegram needs the Telegram bot integration set up in Home Assistant. Besides the Home Assistant notification, the comparison (button or monthly) is sent there.",
+                "comparador_umbral_eur": "Only with “Only if an offer saves money”: the best offer must save more than this per year."
+              }
+            }
+          }
+        },
+        "facturas": {
+          "title": "Stored and current bills",
+          "data": {
+            "conservar_facturas": "Months of bills to keep",
+            "factura_en_curso": "Current bill"
+          },
+          "data_description": {
+            "conservar_facturas": "Between 13 and 120. Bills beyond the last 13 are only kept for exporting and for the yearly summary: calculations always use the last 13. If you lower it and there are bills to spare, you are warned before they are deleted.",
+            "factura_en_curso": "While the source has not published the last hours (Datadis takes 1 to 5 days): estimate them from your consumption of the last weeks (provisional figures, marked with ≈) or show only what has been received (\"data until …\"). The forecast always estimates them, and the remaining discounted kWh count them as used."
+          }
+        },
+        "contrato": {
+          "title": "Contract and social bonus",
+          "data": {
             "potencia_p1_kw": "Contracted power P1 (peak)",
             "potencia_p2_kw": "Contracted power P2 (off-peak)",
             "bono": "Bono social (social discount)",
             "categoria": "Household",
+            "alquiler_contador_eur_mes": "Meter rental (€/month)"
+          },
+          "data_description": {
+            "potencia_p1_kw": "Between 0.1 and 15 kW.",
+            "potencia_p2_kw": "Between 0.1 and 15 kW.",
+            "categoria": "Sets the yearly discounted kWh limit (RD 897/2017). Required with bono social.",
+            "alquiler_contador_eur_mes": "Between €0 and €5."
+          }
+        },
+        "consumo": {
+          "title": "Consumption source",
+          "data": {
             "tipo_fuente": "Consumption source"
           },
           "data_description": {
-            "categoria": "Sets the yearly discounted kWh limit (RD 897/2017). Required with bono social.",
-            "tipo_fuente": "Where the hourly consumption comes from. With Datadis recent figures are provisional (Datadis publishes days late). Without a source, the current bill is a rough forecast from the last real bill, and there is no cost today nor remaining discounted kWh.",
-            "potencia_p1_kw": "Between 0.1 and 15 kW.",
-            "potencia_p2_kw": "Between 0.1 and 15 kW."
+            "tipo_fuente": "Where the hourly consumption comes from. With Datadis recent figures are provisional (Datadis publishes days late). Without a source, the current bill is a rough forecast from the last real bill, and there is no cost today nor remaining discounted kWh."
+          }
+        },
+        "periodo": {
+          "title": "Period settings",
+          "description": "The end date of the last bill sets the current billing period. If you don't know it, leave it empty: it can be adjusted when reconciling the first bill.",
+          "data": {
+            "fin_ultima_factura": "End of the last bill",
+            "dias_hasta_emision": "Days between the end of the period and the issue date",
+            "arrastre_inicial_kwh": "Accumulated discounted kWh (carry-over)",
+            "name": "Name"
+          },
+          "data_description": {
+            "fin_ultima_factura": "End of the last bill: it is the start of the current period. When reconfiguring, the one in force is suggested; if you change it, the current period starts on that day (also backwards) and the later estimated periods are recalculated.",
+            "dias_hasta_emision": "Between 0 and 30 days.",
+            "arrastre_inicial_kwh": "The discounted kWh left over in the last 12 months that you have not used yet. If you do not know, leave 0: it is corrected when bills are reconciled."
           }
         },
         "fuente": {
@@ -568,40 +646,6 @@
           "description": "Choose the meter: any cumulative energy sensor (kWh or Wh, total or total_increasing) of any brand (Shelly, Emporia, IoTaWatt, P1/DSMR reader, Tuya/Zigbee clamp, a utility_meter or a Riemann integration…). In the advanced option, an external statistic that imports the hourly curve.",
           "data": {
             "fuente": "Source"
-          }
-        },
-        "factura": {
-          "title": "Bill",
-          "description": "The end date of the last bill sets the current billing period. If you don't know it, leave it empty: it can be adjusted when reconciling the first bill.",
-          "data": {
-            "fin_ultima_factura": "End of the last bill",
-            "dias_hasta_emision": "Days between the end of the period and the issue date",
-            "alquiler_contador_eur_mes": "Meter rental (€/month)",
-            "arrastre_inicial_kwh": "Accumulated discounted kWh (carry-over)",
-            "codigo_postal": "Postal code (for the CNMC options)",
-            "comparar_mensual": "Compare tariffs every month",
-            "comparar_fin_de_mes": "Complete the comparison history at month end",
-            "segunda_opinion_cnmc": "Check each bill with the CNMC",
-            "comparador_destino": "Send the tariff comparison to",
-            "comparador_envio": "When to send it",
-            "comparador_umbral_eur": "Minimum saving to send it (€/year)",
-            "comparador_formato": "Message format",
-            "factura_en_curso": "Current bill",
-            "conservar_facturas": "Months of bills to keep"
-          },
-          "data_description": {
-            "arrastre_inicial_kwh": "The discounted kWh left over in the last 12 months that you have not used yet. If you do not know, leave 0: it is corrected when bills are reconciled.",
-            "codigo_postal": "Optional: only needed for the options below, which send data to the CNMC. Comparing tariffs sends the postal code, the contracted power and the yearly kWh per period. Checking each bill also sends the hourly consumption of the period and the type of social bonus. Without those options nothing is sent.",
-            "comparar_mensual": "On the 2nd of every month, compares your last 12 months with the CNMC offers and leaves a notification. Needs the postal code.",
-            "comparar_fin_de_mes": "Complete the history: if there has been no comparison during the month, compares on the last day (at 21:43) without notification or message, only to fill in the card's comparison history. Sends the CNMC the same as “Compare tariffs every month”. Needs the postal code.",
-            "segunda_opinion_cnmc": "When you enter an actual bill, the integration asks the official CNMC simulator for the same bill (with the bill's meter kWh) and warns you if it does not match. Hourly consumption, power, bonus type and postcode are sent (no CUPS). Needs the postcode.",
-            "comparador_destino": "Optional. A notify entity (a Telegram chat, your phone…). Telegram needs the Telegram bot integration set up in Home Assistant. Besides the Home Assistant notification, the comparison (button or monthly) is sent there.",
-            "comparador_umbral_eur": "Only with “Only if an offer saves money”: the best offer must save more than this per year.",
-            "fin_ultima_factura": "End of the last bill: it is the start of the current period. When reconfiguring, the one in force is suggested; if you change it, the current period starts on that day (also backwards) and the later estimated periods are recalculated.",
-            "dias_hasta_emision": "Between 0 and 30 days.",
-            "alquiler_contador_eur_mes": "Between €0 and €5.",
-            "factura_en_curso": "While the source has not published the last hours (Datadis takes 1 to 5 days): estimate them from your consumption of the last weeks (provisional figures, marked with ≈) or show only what has been received (\"data until …\"). The forecast always estimates them, and the remaining discounted kWh count them as used.",
-            "conservar_facturas": "Between 13 and 120. Bills beyond the last 13 are only kept for exporting and for the yearly summary: calculations always use the last 13. If you lower it and there are bills to spare, you are warned before they are deleted."
           }
         },
         "recorte_facturas": {
@@ -712,7 +756,7 @@
         "rango_dias_emision": "Must be between 0 and 30 days.",
         "rango_arrastre": "Must be between 0 and 5000 kWh.",
         "rango_alquiler": "Must be between €0 and €5 per month.",
-        "rango_umbral": "Must be between €0 and €5000 per year.",
+        "rango_umbral": "The minimum saving must be between €0 and €5000 per year.",
         "rango_kwh": "Must be between 0 and 100000 kWh.",
         "rango_total": "Must be between €0 and €100000.",
         "rango_conservar": "It must be between 13 and 120.",
@@ -744,28 +788,51 @@
           "description": "A morning message with today's prices and an evening one with tomorrow's prices compared with today, as an emoji bar chart.",
           "data": {
             "destino": "Destination",
-            "suministro": "Supply (consumption and bill)",
-            "hoy_activo": "Send today's summary",
-            "hoy_hora": "Time of today's summary",
-            "manana_activo": "Send tomorrow's summary",
-            "manana_hora": "Time of tomorrow's summary",
-            "franjas_hoy": "Best slots today",
-            "franjas_manana": "Best slots tomorrow",
-            "duracion_franja": "Hours per slot",
-            "incluir_consumo": "Include today's consumption and cost",
-            "incluir_factura": "Include the current bill",
-            "color_valle": "Colour on off-peak days",
-            "mostrar_periodo": "Show each hour's period (working days)",
-            "formato_tabla": "Table format",
-            "resto_hoy": "At night, include the remaining hours of today"
+            "suministro": "Supply (consumption and bill)"
           },
           "data_description": {
-            "destino": "Any notify entity. For Telegram, set up the Telegram bot integration in Home Assistant first (it creates one notify entity per allowed chat); the message is then formatted (aligned columns) and you do not need to type the chat ID.",
-            "manana_hora": "ESIOS publishes tomorrow's prices around 20:20. If they are not out yet, it retries every 10 minutes until 23:00.",
-            "color_valle": "On weekends and holidays the whole day is off-peak: with \"working days\", its hours are coloured against the 5 previous working days.",
-            "mostrar_periodo": "After the hour, P peak, S standard or O off-peak. On weekends and holidays the whole day is off-peak and it is not shown.",
-            "formato_tabla": "How each hour is drawn. «Two columns» has no room for the arrows against today.",
-            "resto_hoy": "Before tomorrow's 24 hours, the hours left today for comparison. The arrows against today are shown either way."
+            "destino": "Any notify entity. For Telegram, set up the Telegram bot integration in Home Assistant first (it creates one notify entity per allowed chat); the message is then formatted (aligned columns) and you do not need to type the chat ID."
+          },
+          "sections": {
+            "cuando": {
+              "name": "When it is sent",
+              "data": {
+                "hoy_activo": "Send today's summary",
+                "hoy_hora": "Time of today's summary",
+                "manana_activo": "Send tomorrow's summary",
+                "manana_hora": "Time of tomorrow's summary"
+              },
+              "data_description": {
+                "manana_hora": "ESIOS publishes tomorrow's prices around 20:20. If they are not out yet, it retries every 10 minutes until 23:00."
+              }
+            },
+            "contenido": {
+              "name": "What it includes",
+              "data": {
+                "franjas_hoy": "Best slots today",
+                "franjas_manana": "Best slots tomorrow",
+                "duracion_franja": "Hours per slot",
+                "incluir_consumo": "Include today's consumption and cost",
+                "incluir_factura": "Include the current bill",
+                "resto_hoy": "At night, include the remaining hours of today"
+              },
+              "data_description": {
+                "resto_hoy": "Before tomorrow's 24 hours, the hours left today for comparison. The arrows against today are shown either way."
+              }
+            },
+            "aspecto": {
+              "name": "Table appearance",
+              "data": {
+                "formato_tabla": "Table format",
+                "mostrar_periodo": "Show each hour's period (working days)",
+                "color_valle": "Colour on off-peak days"
+              },
+              "data_description": {
+                "formato_tabla": "How each hour is drawn. «Two columns» has no room for the arrows against today.",
+                "mostrar_periodo": "After the hour, P peak, S standard or O off-peak. On weekends and holidays the whole day is off-peak and it is not shown.",
+                "color_valle": "On weekends and holidays the whole day is off-peak: with \"working days\", its hours are coloured against the 5 previous working days."
+              }
+            }
           }
         },
         "reconfigure": {
@@ -773,28 +840,51 @@
           "description": "A morning message with today's prices and an evening one with tomorrow's prices compared with today, as an emoji bar chart.",
           "data": {
             "destino": "Destination",
-            "suministro": "Supply (consumption and bill)",
-            "hoy_activo": "Send today's summary",
-            "hoy_hora": "Time of today's summary",
-            "manana_activo": "Send tomorrow's summary",
-            "manana_hora": "Time of tomorrow's summary",
-            "franjas_hoy": "Best slots today",
-            "franjas_manana": "Best slots tomorrow",
-            "duracion_franja": "Hours per slot",
-            "incluir_consumo": "Include today's consumption and cost",
-            "incluir_factura": "Include the current bill",
-            "color_valle": "Colour on off-peak days",
-            "mostrar_periodo": "Show each hour's period (working days)",
-            "formato_tabla": "Table format",
-            "resto_hoy": "At night, include the remaining hours of today"
+            "suministro": "Supply (consumption and bill)"
           },
           "data_description": {
-            "destino": "Any notify entity. For Telegram, set up the Telegram bot integration in Home Assistant first (it creates one notify entity per allowed chat); the message is then formatted (aligned columns) and you do not need to type the chat ID.",
-            "manana_hora": "ESIOS publishes tomorrow's prices around 20:20. If they are not out yet, it retries every 10 minutes until 23:00.",
-            "color_valle": "On weekends and holidays the whole day is off-peak: with \"working days\", its hours are coloured against the 5 previous working days.",
-            "mostrar_periodo": "After the hour, P peak, S standard or O off-peak. On weekends and holidays the whole day is off-peak and it is not shown.",
-            "formato_tabla": "How each hour is drawn. «Two columns» has no room for the arrows against today.",
-            "resto_hoy": "Before tomorrow's 24 hours, the hours left today for comparison. The arrows against today are shown either way."
+            "destino": "Any notify entity. For Telegram, set up the Telegram bot integration in Home Assistant first (it creates one notify entity per allowed chat); the message is then formatted (aligned columns) and you do not need to type the chat ID."
+          },
+          "sections": {
+            "cuando": {
+              "name": "When it is sent",
+              "data": {
+                "hoy_activo": "Send today's summary",
+                "hoy_hora": "Time of today's summary",
+                "manana_activo": "Send tomorrow's summary",
+                "manana_hora": "Time of tomorrow's summary"
+              },
+              "data_description": {
+                "manana_hora": "ESIOS publishes tomorrow's prices around 20:20. If they are not out yet, it retries every 10 minutes until 23:00."
+              }
+            },
+            "contenido": {
+              "name": "What it includes",
+              "data": {
+                "franjas_hoy": "Best slots today",
+                "franjas_manana": "Best slots tomorrow",
+                "duracion_franja": "Hours per slot",
+                "incluir_consumo": "Include today's consumption and cost",
+                "incluir_factura": "Include the current bill",
+                "resto_hoy": "At night, include the remaining hours of today"
+              },
+              "data_description": {
+                "resto_hoy": "Before tomorrow's 24 hours, the hours left today for comparison. The arrows against today are shown either way."
+              }
+            },
+            "aspecto": {
+              "name": "Table appearance",
+              "data": {
+                "formato_tabla": "Table format",
+                "mostrar_periodo": "Show each hour's period (working days)",
+                "color_valle": "Colour on off-peak days"
+              },
+              "data_description": {
+                "formato_tabla": "How each hour is drawn. «Two columns» has no room for the arrows against today.",
+                "mostrar_periodo": "After the hour, P peak, S standard or O off-peak. On weekends and holidays the whole day is off-peak and it is not shown.",
+                "color_valle": "On weekends and holidays the whole day is off-peak: with \"working days\", its hours are coloured against the 5 previous working days."
+              }
+            }
           }
         }
       },
@@ -802,9 +892,9 @@
         "reconfigure_successful": "Summary updated."
       },
       "error": {
-        "rango_franjas": "Must be between 0 and 6.",
-        "rango_duracion": "Must be between 1 and 6 hours.",
-        "hora_no_valida": "That time is not valid."
+        "rango_franjas": "The number of slots must be between 0 and 6.",
+        "rango_duracion": "The hours per slot must be between 1 and 6.",
+        "hora_no_valida": "One of the times is not valid."
       }
     },
     "datadis": {
@@ -836,6 +926,11 @@
             "importar_csv": "Import a CSV from datadis.es",
             "historico": "Download full history",
             "cuenta": "Change user or password"
+          },
+          "menu_option_descriptions": {
+            "importar_csv": "Upload the consumption file downloaded from the Datadis website.",
+            "historico": "Up to two years of hourly consumption, in the background.",
+            "cuenta": "Update the login of this Datadis account."
           }
         },
         "importar_csv": {
@@ -1044,7 +1139,7 @@
       "message": "The supply has no target for the comparison: choose one in the supply options."
     },
     "comparar_sin_codigo_postal": {
-      "message": "The supply has no postal code: add it with the supply's ⚙ gear (Reconfigure) to compare tariffs."
+      "message": "The supply has no postal code: add it with the supply's ⚙ gear (Reconfigure → Compare tariffs and CNMC) to compare tariffs."
     },
     "comparar_sin_datos": {
       "message": "There is no closed bill period yet: at least one is needed to compare."

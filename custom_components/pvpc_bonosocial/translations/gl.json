@@ -449,6 +449,10 @@
         }
       }
     },
+    "costes_fijos_duplicados": {
+      "title": "Custos fixos da luz contados dúas veces no panel de Enerxía («{suministro}»)",
+      "description": "O custo de «{suministro}» que usa o panel de Enerxía xa leva a potencia, o alugueiro do contador, o bono social e os impostos. Ademais, o panel ten estes custos fixos de electricidade, que se suman á parte: {costes}.\n\nSe son desta factura, quítaos na configuración do panel de Enerxía. O aviso desaparece só nuns 15 minutos. Se son doutra cousa, como un seguro ou un mantemento, ignora este aviso."
+    },
     "shelly_no_coincide": {
       "title": "O Shelly non coincide con HA en «{suministro}»",
       "description": "Nos últimos 7 días o consumo do Shelly ({ip}) e o de HA diferéncianse nun {diferencia} %. Non se corrixe nada ata que volvan coincidir. Comproba que a IP e a canle son as do medidor que usa a subministración."

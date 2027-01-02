@@ -449,6 +449,10 @@
         }
       }
     },
+    "costes_fijos_duplicados": {
+      "title": "Costos fixos de la llum comptats dues vegades al tauler d'Energia («{suministro}»)",
+      "description": "El cost de «{suministro}» que fa servir el tauler d'Energia ja porta la potència, el lloguer del comptador, el bo social i els impostos. A més, el tauler té aquests costos fixos d'electricitat, que se sumen a part: {costes}.\n\nSi són d'aquesta factura, treu-los a la configuració del tauler d'Energia. L'avís desapareix sol en uns 15 minuts. Si són d'una altra cosa, com una assegurança o un manteniment, ignora aquest avís."
+    },
     "shelly_no_coincide": {
       "title": "El Shelly no coincideix amb HA a «{suministro}»",
       "description": "En els últims 7 dies, el consum del Shelly ({ip}) i el d'HA es diferencien un {diferencia} %. No es corregeix res fins que tornin a coincidir. Comprova que la IP i el canal són els del mesurador que fa servir el subministrament."

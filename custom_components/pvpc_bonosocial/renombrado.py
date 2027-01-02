@@ -22,7 +22,16 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 ISSUE_NOMBRES = "nombres_cambiados"
-CLAVES_PANEL_ENERGIA = ("energy_sources", "device_consumption", "device_consumption_water")
+CLAVES_PANEL_ENERGIA = (
+    # Hasta HA 2026.12
+    "energy_sources",
+    "device_consumption",
+    "device_consumption_water",
+    # Desde HA 2027.1
+    "sources",
+    "devices",
+    "fixed_costs",
+)
 
 
 def renombrar(hass: HomeAssistant, entity_id: str, nuevo: str) -> bool:

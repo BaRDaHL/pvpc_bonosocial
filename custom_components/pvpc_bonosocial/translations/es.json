@@ -449,6 +449,10 @@
         }
       }
     },
+    "costes_fijos_duplicados": {
+      "title": "Costes fijos de la luz contados dos veces en el panel de Energía («{suministro}»)",
+      "description": "El coste de «{suministro}» que usa el panel de Energía ya lleva la potencia, el alquiler del contador, el bono social y los impuestos. Además, el panel tiene estos costes fijos de electricidad, que se suman aparte: {costes}.\n\nSi son de esta factura, quítalos en Ajustes → Paneles de control → Energía. El aviso desaparece solo en unos 15 minutos. Si son de otra cosa, como un seguro o un mantenimiento, ignora este aviso."
+    },
     "shelly_no_coincide": {
       "title": "El Shelly no coincide con HA en «{suministro}»",
       "description": "En los últimos 7 días el consumo del Shelly ({ip}) y el de HA se diferencian un {diferencia} %. No se corrige nada hasta que vuelvan a coincidir. Comprueba que la IP y el canal son los del medidor que usa el suministro."

@@ -175,7 +175,7 @@ OCULTAR = frozenset(
 # Datos de los avisos de Reparaciones que HA oculta en el diagnóstico (desde HA 2027.1; antes lo ignora):
 # nombres puestos por el usuario, importes, IP del Shelly y nombres de entidades renombradas.
 ISSUE_KEYS_TO_REDACT = frozenset(
-    {"suministro", "nombre", "titulo", "factura", "cnmc", "diferencia", "facturas", "cambios", "ip"}
+    {"suministro", "nombre", "titulo", "factura", "cnmc", "diferencia", "facturas", "cambios", "costes", "ip"}
 )
 # CUPS: ES + 16 dígitos + 2 letras de control, a veces con 2 caracteres más (punto frontera).
 _CUPS = re.compile(r"ES\d{16}[A-Z]{2}(?:\d[A-Z])?", re.IGNORECASE)

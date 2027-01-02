@@ -449,6 +449,10 @@
         }
       }
     },
+    "costes_fijos_duplicados": {
+      "title": "Argindarraren kostu finkoak bi aldiz zenbatuta Energia panelean («{suministro}»)",
+      "description": "Energia panelak erabiltzen duen «{suministro}» hornidurako kostuak barne hartzen ditu potentzia, kontagailuaren alokairua, bonu soziala eta zergak. Gainera, panelak elektrizitateko kostu finko hauek ditu, eta aparte gehitzen dira: {costes}.\n\nFaktura honetakoak badira, kendu itzazu Energia panelaren ezarpenetan. Abisua bere kabuz desagertuko da 15 minutu inguruan. Beste zerbaitenak badira, hala nola aseguru edo mantentze-lan batenak, ez egin kasurik abisu honi."
+    },
     "shelly_no_coincide": {
       "title": "«{suministro}» hornidura: Shelly eta HA ez datoz bat",
       "description": "Azken 7 egunetan, Shellyaren ({ip}) eta HAren kontsumoen arteko aldea % {diferencia} da. Ez da ezer zuzenduko berriro bat etorri arte. Egiaztatu IPa eta kanala hornidurak erabiltzen duen neurgailuarenak direla."

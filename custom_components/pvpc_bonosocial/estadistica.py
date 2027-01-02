@@ -26,6 +26,7 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 ISSUE_PANEL = "usar_estadistica_coste"
+ISSUE_COSTES_FIJOS = "costes_fijos_duplicados"
 
 
 def id_estadistica(nombre: str) -> str:
@@ -330,7 +331,8 @@ def _igual(existente: Mapping | None, nueva: Mapping) -> bool:
 async def async_revisar_panel(
     hass: HomeAssistant, subentry_id: str, nombre: str, fuente: str, statistic_id: str
 ) -> None:
-    """Aviso de Repairs si el panel de Energía usa la fuente del suministro con otro coste."""
+    """Avisos de Repairs del panel de Energía: el medidor del suministro usa otro coste, o usa esta
+    estadística y además hay costes fijos de luz en el panel, que ya van dentro de ella."""
     try:
         from homeassistant.components.energy.data import async_get_manager
 
@@ -338,7 +340,9 @@ async def async_revisar_panel(
     except Exception:
         return
     issue_id = f"{ISSUE_PANEL}_{subentry_id}"
-    actual = coste_en_panel(gestor.data or {}, fuente)
+    datos = gestor.data or {}
+    actual = coste_en_panel(datos, fuente)
+    _avisar_costes_fijos(hass, subentry_id, nombre, costes_fijos_luz(datos) if actual == statistic_id else [])
     if actual is None or actual == statistic_id:
         ir.async_delete_issue(hass, DOMAIN, issue_id)
         return
@@ -354,11 +358,45 @@ async def async_revisar_panel(
     )
 
 
+def _avisar_costes_fijos(hass: HomeAssistant, subentry_id: str, nombre: str, costes: list[str]) -> None:
+    """Solo avisa: los costes fijos los pone el usuario y pueden ser de otra cosa (entonces, ignorar)."""
+    issue_id = f"{ISSUE_COSTES_FIJOS}_{subentry_id}"
+    if not costes:
+        ir.async_delete_issue(hass, DOMAIN, issue_id)
+        return
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        issue_id,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_COSTES_FIJOS,
+        translation_placeholders={"suministro": nombre, "costes": ", ".join(f"«{c}»" for c in costes)},
+    )
+
+
+def costes_fijos_luz(datos: Mapping) -> list[str]:
+    """Nombres de los costes fijos de electricidad del panel (HA 2027.1 o posterior)."""
+    return [c.get("name") or "—" for c in datos.get("fixed_costs", []) if c.get("resource") == "electricity"]
+
+
+def _clave_fuentes(datos: Mapping) -> str:
+    """Dónde guarda HA las fuentes del panel: `sources` desde la 2027.1, antes `energy_sources`."""
+    return "sources" if "sources" in datos else "energy_sources"
+
+
+def _es_red(fuente: Mapping) -> bool:
+    """La red es `grid` o, desde HA 2027.1, el contador (`meter`) de electricidad."""
+    return fuente.get("type") == "grid" or (
+        fuente.get("type") == "meter" and fuente.get("resource") == "electricity"
+    )
+
+
 def _flujos_red(datos: Mapping) -> list[dict]:
-    """Entradas de la red con medidor y coste, en el formato antiguo y en el de HA 2026."""
+    """Entradas de la red con medidor y coste, en los tres formatos que ha tenido HA."""
     out = []
-    for fuente in datos.get("energy_sources", []):
-        if fuente.get("type") != "grid":
+    for fuente in datos.get(_clave_fuentes(datos), []):
+        if not _es_red(fuente):
             continue
         if "flow_from" in fuente:
             out += list(fuente["flow_from"])
@@ -380,11 +418,13 @@ async def async_usar_en_panel(hass: HomeAssistant, fuente: str, statistic_id: st
     from homeassistant.components.energy.data import async_get_manager
 
     gestor = await async_get_manager(hass)
+    datos = gestor.data or {}
+    clave = _clave_fuentes(datos)
     fuentes = []
     cambiado = False
-    for f in (gestor.data or {}).get("energy_sources", []):
+    for f in datos.get(clave, []):
         f = dict(f)
-        if f.get("type") == "grid":
+        if _es_red(f):
             if "flow_from" in f:
                 flujos = []
                 for flujo in f["flow_from"]:
@@ -401,7 +441,7 @@ async def async_usar_en_panel(hass: HomeAssistant, fuente: str, statistic_id: st
                 cambiado = True
         fuentes.append(f)
     if cambiado:
-        await gestor.async_update({"energy_sources": fuentes})
+        await gestor.async_update({clave: fuentes})
     return cambiado
 
 

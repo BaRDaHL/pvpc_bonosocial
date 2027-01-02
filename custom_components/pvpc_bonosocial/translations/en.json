@@ -449,6 +449,10 @@
         }
       }
     },
+    "costes_fijos_duplicados": {
+      "title": "Electricity fixed costs counted twice in the Energy dashboard («{suministro}»)",
+      "description": "The «{suministro}» cost used by the Energy dashboard already includes contracted power, meter rental, social bonus and taxes. The dashboard also has these electricity fixed costs, which are added on top: {costes}.\n\nIf they belong to this bill, remove them in Settings → Dashboards → Energy. This notice goes away on its own in about 15 minutes. If they are for something else, such as insurance or maintenance, ignore this notice."
+    },
     "shelly_no_coincide": {
       "title": "The Shelly does not match HA in «{suministro}»",
       "description": "Over the last 7 days the Shelly ({ip}) and HA consumption differ by {diferencia} %. Nothing is corrected until they match again. Check that the IP and channel belong to the meter used by the supply."

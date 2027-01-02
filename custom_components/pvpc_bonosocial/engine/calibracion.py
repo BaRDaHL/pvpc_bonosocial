@@ -1,8 +1,7 @@
-"""Calibración del medidor con las facturas conciliadas (F4).
+"""Calibración del medidor con las facturas conciliadas.
 
-Con las facturas del titular (10 periodos) el modelo que mejor encaja es
-«contador = α · medidor + γ por hora» (α ≈ 0,96, γ ≈ 50 W): 0,47 € de error medio por
-factura frente a 1,09 € del factor de la factura anterior (DISENO, estado de la F3).
+El modelo es «contador = α · medidor + γ por hora»: se ajusta mejor a las facturas reales que
+aplicar solo el factor de la factura anterior.
 
 - Con 3 o más periodos conciliados: mínimos cuadrados sobre los últimos 12.
 - Con 1 o 2: solo el factor (α = real / medido, γ = 0).

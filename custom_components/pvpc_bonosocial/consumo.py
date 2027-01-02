@@ -1,4 +1,4 @@
-"""Consumo horario de un suministro leído de las estadísticas del recorder (DISENO §5.1).
+"""Consumo horario de un suministro leído de las estadísticas del recorder.
 
 - Fuente A, «sensor»: un sensor de energía de HA. Sus estadísticas largas tienen el mismo
   identificador que la entidad.

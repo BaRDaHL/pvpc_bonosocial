@@ -7,17 +7,17 @@ conciliar_factura:
           integration: pvpc_bonosocial
     inicio:
       required: true
-      example: "2026-08-12"
+      example: "2026-09-01"
       selector:
         date:
     fin:
       required: true
-      example: "2026-09-13"
+      example: "2026-10-01"
       selector:
         date:
     emision:
       required: false
-      example: "2026-09-16"
+      example: "2026-10-05"
       selector:
         date:
     kwh_p1:

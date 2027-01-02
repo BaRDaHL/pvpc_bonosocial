@@ -1,4 +1,4 @@
-"""Flujo de las subentradas «Datadis» (F7): alta, importar CSV, histórico completo y credenciales."""
+"""Flujo de las subentradas «Datadis»: alta, importar CSV, histórico completo y credenciales."""
 
 from __future__ import annotations
 

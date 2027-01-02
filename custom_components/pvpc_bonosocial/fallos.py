@@ -8,6 +8,7 @@ en los atributos de los sensores. Lo que contesta la distribuidora, la CNMC o la
 from __future__ import annotations
 
 import re
+from typing import Any
 
 # (patrón del texto guardado, {idioma: traducción con los grupos del patrón}).
 _FALLOS: tuple[tuple[re.Pattern[str], dict[str, str]], ...] = tuple(
@@ -118,3 +119,17 @@ def _uno(texto: str, idioma: str) -> str:
         if (m := patron.fullmatch(texto)) and idioma in textos:
             return textos[idioma].format(*(g or "" for g in m.groups()))
     return texto
+
+
+def sin_url(exc: BaseException) -> str:
+    """El texto de un fallo de red sin direcciones: la de una consulta lleva datos del suministro."""
+    return re.sub(r"(?:https?://|/)[^\s'\"]+", "…", str(exc))
+
+
+# CUPS: ES + 16 dígitos + 2 letras de control, a veces con 2 caracteres más (punto frontera).
+_CUPS = re.compile(r"ES\d{16}[A-Z]{2}(?:\d[A-Z])?", re.IGNORECASE)
+
+
+def sin_cups(texto: Any) -> Any:
+    """Tapa los CUPS de un texto (los avisos de la distribuidora pueden traerlo)."""
+    return _CUPS.sub("**REDACTED**", texto) if isinstance(texto, str) else texto

@@ -1,4 +1,4 @@
-"""Factura en tiempo real de un periodo abierto: acumulado y previsión al cierre (DISENO §5.2).
+"""Factura en tiempo real de un periodo abierto: acumulado y previsión al cierre.
 
 Python puro, sin HA. Recibe las horas ya medidas (kWh, periodo y precio de cada hora) y las
 horas que faltan hasta el corte (periodo y, si ya se conoce, su precio), y devuelve:
@@ -8,7 +8,7 @@ horas que faltan hasta el corte (periodo y, si ya se conoce, su precio), y devue
 - **previsión**: la factura completa al corte, sumando a lo medido una estimación de las
   horas que faltan (perfil reciente por hora del día y tipo de día) a su precio conocido o,
   si aún no se ha publicado, a la media reciente de su periodo.
-- **pendientes** (v1.4): horas ya pasadas que la fuente aún no ha publicado (Datadis llega con
+- **pendientes** (v2.0): horas ya pasadas que la fuente aún no ha publicado (Datadis llega con
   1-5 días de retraso). No son 0 kWh: se estiman (mismo día de la semana y hora de las últimas
   semanas o, si no hay bastantes, el perfil) y entran en la previsión, en un acumulado
   provisional (`acumulado_estimado`) y en los kWh bonificables que quedan. El `acumulado` sigue
@@ -67,7 +67,7 @@ class HoraFutura:
 
 @dataclass(frozen=True)
 class Ajuste:
-    """Calibración del medidor (F4): kWh reales = alfa · medidos + gamma por hora."""
+    """Calibración del medidor: kWh reales = alfa · medidos + gamma por hora."""
 
     alfa: Decimal = Decimal(1)
     gamma_kwh_hora: Decimal = Decimal(0)

@@ -187,9 +187,7 @@ class PVPCData:
                     self._data_source,
                     url,
                 )
-                raise BadApiTokenAuthError(
-                    f"[{sensor_key}] Unauthorized access with API token '{self._api_token}'"
-                )
+                raise BadApiTokenAuthError(f"[{sensor_key}] Unauthorized: ESIOS rejected the API token")
             if resp.status == 403:
                 # transient forbidden (rate-limit/WAF), not a bad token
                 self._ultimo_403 = True

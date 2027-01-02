@@ -1,4 +1,4 @@
-"""Importación desde PVPC Next, siempre con confirmación y copia de seguridad (DISENO §9.2).
+"""Importación desde PVPC Next, siempre con confirmación y copia de seguridad.
 
 Las entidades `sensor.esios_*` de PVPC Next pasan a esta integración con su historial y
 sus estadísticas y se renombran a `sensor.pvpc_bs_*` (renombrado.py): se desactiva la

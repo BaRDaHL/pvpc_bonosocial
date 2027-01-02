@@ -1,4 +1,4 @@
-"""Fecha editable «Fin de periodo» de cada suministro (DISENO §6)."""
+"""Fecha editable «Fin de periodo» de cada suministro."""
 
 from __future__ import annotations
 

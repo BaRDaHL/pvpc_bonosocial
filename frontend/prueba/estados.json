@@ -165,8 +165,8 @@
   "state": "98.20",
   "attributes": {
    "acumulado": 45.1,
-   "inicio": "2026-09-13",
-   "fin_previsto": "2026-10-13"
+   "inicio": "2026-10-01",
+   "fin_previsto": "2026-11-01"
   }
  },
  "sensor.pvpc_bs_factura_anterior": {
@@ -175,8 +175,8 @@
    "estado": "conciliada",
    "estimada": 112.75,
    "desviacion": 0.35,
-   "inicio": "2026-08-12",
-   "fin": "2026-09-13"
+   "inicio": "2026-09-01",
+   "fin": "2026-10-01"
   }
  },
  "sensor.pvpc_bs_precio_excedentes": {

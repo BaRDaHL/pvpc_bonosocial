@@ -1,4 +1,4 @@
-"""Estadística externa de coste de cada suministro para el panel de Energía (DISENO §6.1).
+"""Estadística externa de coste de cada suministro para el panel de Energía.
 
 `pvpc_bonosocial:coste_<suministro>` (EUR, con `sum`): una fila por hora con el coste
 repartido de la factura (facturacion.repartir_coste). En cada actualización se reescribe

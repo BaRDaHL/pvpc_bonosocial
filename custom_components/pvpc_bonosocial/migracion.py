@@ -1,4 +1,4 @@
-"""Migraciones de la configuración (DISENO §9).
+"""Migraciones de la configuración.
 
 - v0.2 (entrada versión 1 de este dominio) → entrada principal (versión 2) + primer
   suministro. `sensor.pvpc_bono_social_coste_hoy` pasa a `sensor.pvpc_bs_coste_hoy` con

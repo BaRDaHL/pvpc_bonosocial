@@ -1,4 +1,4 @@
-"""Entidades de factura de cada suministro (DISENO §6).
+"""Entidades de factura de cada suministro.
 
 entity_id: `sensor.pvpc_bs_<clave>` en el primer suministro y
 `sensor.pvpc_bs_<nombre del suministro>_<clave>` en los demás.

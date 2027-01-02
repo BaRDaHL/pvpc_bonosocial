@@ -1,18 +1,18 @@
-"""Cliente mínimo del comparador de ofertas de la CNMC (DISENO §8 bis, F8).
+"""Cliente mínimo del comparador de ofertas de la CNMC.
 
 El comparador oficial (`comparador.cnmc.gob.es`) tiene por debajo una API pública sin
 autenticación, `GET /api/publico/ofertas/electricidad`, que no está documentada. Los nombres
 de los parámetros son los que manda su propio formulario; la lista de los que el servidor
 exige y el formato de la respuesta se tomaron del cliente `comparador-luz-gas` de
-nuncaeslupus (MIT), que la usa desde sep-2026 y cuya respuesta grabada sirve para las pruebas.
+nuncaeslupus (MIT).
 
 - Se manda el consumo anual **real** por periodo (P1/P2/P3) en lugar del reparto por perfil
   que usa el formulario: la CNMC calcula con él el importe de cada oferta con sus precios.
 - Cada oferta trae `importePrimerAnio` (con descuentos de bienvenida) e `importeSegundoAnio`
   (sin ellos), con impuestos y alquiler del contador.
 - El PVPC aparece como una oferta más de la «Comercializadora de referencia»; se separa.
-- La API puede cambiar o caerse (el 10 y el 13-oct-2026 respondía 404 a todo, también a la
-  propia web): un fallo se convierte en `CnmcNoResponde`, sin reintentos.
+- La API puede cambiar o caerse (a veces responde 404 a todo, también a la propia web): un fallo
+  se convierte en `CnmcNoResponde`, sin reintentos.
 """
 
 from __future__ import annotations
@@ -25,6 +25,8 @@ from decimal import Decimal
 from typing import Any
 
 import aiohttp
+
+from .fallos import sin_url
 
 _LOGGER = logging.getLogger(__name__)
 URL = "https://comparador.cnmc.gob.es/api/publico/ofertas/electricidad"
@@ -114,7 +116,7 @@ class CnmcNoResponde(Exception):
 
 @dataclass(frozen=True)
 class ConsultaCnmc:
-    """Datos que se envían a la CNMC: nada más que esto (DISENO §8 bis, «Privacidad»)."""
+    """Datos que se envían a la CNMC: nada más que esto."""
 
     codigo_postal: str
     potencia_p1_kw: Decimal
@@ -150,7 +152,7 @@ class OfertaCnmc:
         return self.tipo == "PVPC" or "referencia" in self.comercializadora.lower()
 
 
-# `tipoRevision` de la API, como lo traduce la web de la CNMC (tipoRevisionAcortado, 8-nov-2026).
+# `tipoRevision` de la API, como lo traduce la web de la CNMC (tipoRevisionAcortado).
 REVISIONES = {
     1: "mensual",
     2: "trimestral",
@@ -178,9 +180,8 @@ def _cifras(c: ConsultaCnmc, inicio: str, id_oferta: int) -> str:
     La web de la CNMC lleva en la ruta los datos del formulario como un número decimal largo
     (en hexadecimal): campos de ancho fijo en el orden de su formulario. Aquí solo varían el código
     postal, las potencias, los kWh por periodo y el identificador de la oferta; el resto son sus
-    valores por defecto (sin factura, sin autoconsumo, revisión de precios indiferente). Comprobado
-    el 8-nov-2026 contra el código de su web: si la CNMC cambia el formato, el enlace deja de abrir
-    la ficha y lleva a su portada, nada más.
+    valores por defecto (sin factura, sin autoconsumo, revisión de precios indiferente). Si la
+    CNMC cambia el formato, el enlace deja de abrir la ficha y lleva a su portada, nada más.
     """
     k = [int(c.kwh.get(p, 0)) for p in ("P1", "P2", "P3")]
     total = sum(k)
@@ -202,7 +203,7 @@ def _cifras(c: ConsultaCnmc, inicio: str, id_oferta: int) -> str:
         + "0000"  # CUPS
         + "2"  # revisión de precios: indiferente
         + "0" * 6  # energía autoconsumida
-        + "0" * 7  # auditoría QR
+        + "0" * 7  # campos de auditoría del QR
         + "0" * 26  # fechas del QR
         + _potencia_ficha(p1)  # potencia de autoconsumo (la del formulario)
         + "0"  # sin autoconsumo
@@ -213,13 +214,13 @@ def _cifras(c: ConsultaCnmc, inicio: str, id_oferta: int) -> str:
 
 def enlace_ficha(c: ConsultaCnmc, id_oferta: int) -> str:
     """Ficha de una oferta: «1» electricidad, «4» tarifa 2.0TD, «3» indiferentes (como su botón
-    «Ver oferta» del listado; con «0» la ficha sale sin tarifa y a 0 €). Comprobado el 8-nov-2026."""
+    «Ver oferta» del listado; con «0» la ficha sale sin tarifa y a 0 €)."""
     return URL_FICHA + _cifras(c, "143", id_oferta)
 
 
 def enlace_listado(c: ConsultaCnmc) -> str:
     """Listado de ofertas del comparador con los datos de la consulta: «1» electricidad, «4» 2.0TD,
-    «3» permanencia y servicios indiferentes; sin oferta (000000). Comprobado contra su web el 8-nov-2026."""
+    «3» permanencia y servicios indiferentes; sin oferta (000000)."""
     return URL_LISTADO + _cifras(c, "143", 0)
 
 
@@ -317,7 +318,7 @@ async def async_consultar(session: aiohttp.ClientSession, consulta: ConsultaCnmc
                 raise CnmcNoResponde(f"HTTP {resp.status}")
             texto = await resp.text()
     except (aiohttp.ClientError, TimeoutError) as exc:
-        raise CnmcNoResponde(str(exc) or type(exc).__name__) from exc
+        raise CnmcNoResponde(sin_url(exc) or type(exc).__name__) from None
     try:
         datos = json.loads(texto)
     except ValueError as exc:

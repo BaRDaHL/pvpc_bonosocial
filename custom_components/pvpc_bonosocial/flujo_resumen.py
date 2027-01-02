@@ -1,4 +1,4 @@
-"""Flujo de las subentradas «Resumen por notificación» (DISENO §8.3): una por destino.
+"""Flujo de las subentradas «Resumen por notificación»: una por destino.
 
 El destino es cualquier entidad `notify`. Si es un chat de Telegram (`telegram_bot`), el
 mensaje se manda con `telegram_bot.send_message` en Markdown y el ID del chat sale de la

@@ -1,4 +1,4 @@
-"""Sensor «Mejor alternativa de tarifa» de cada suministro (DISENO §8 bis, F8).
+"""Sensor «Mejor alternativa de tarifa» de cada suministro.
 
 Estado: ahorro anual estimado (primer año) de la mejor oferta de mercado libre frente a lo
 pagado en los últimos 12 meses; negativo si todas salen más caras. Atributos: la comparativa

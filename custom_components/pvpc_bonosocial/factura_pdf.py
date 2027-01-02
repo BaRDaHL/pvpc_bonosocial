@@ -1,8 +1,8 @@
-"""Datos de una factura de luz en PDF para conciliarla (F4).
+"""Datos de una factura de luz en PDF para conciliarla.
 
 Solo reconoce las facturas de la **Comercializadora Regulada, Gas & Power** (Naturgy), en
-castellano o en catalán: es la comercializadora de referencia del titular y la única de la que
-hay facturas para probarlo. Para añadir otra hacen falta de 3 a 5 facturas consecutivas en PDF (README).
+castellano o en catalán: es la única de la que hay facturas para probarlo. Para añadir otra hacen
+falta de 3 a 5 facturas consecutivas en PDF (README).
 """
 
 from __future__ import annotations

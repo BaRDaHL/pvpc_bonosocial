@@ -33,7 +33,7 @@ def _power_period_key(local_ts: datetime, _zone_ceuta_melilla: bool) -> str:
 
 # Periodo de energía publicado por ESIOS para una hora local (por su TEU), o None si no
 # hay dato. Lo aporta el histórico de precios: en los días con precio publicado manda
-# sobre la regla (DISENO §3.3, nivel 1).
+# sobre la regla.
 PublishedPeriodFn = Callable[[datetime], str | None]
 PeriodKeyFn = Callable[[datetime, bool], str]
 

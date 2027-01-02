@@ -1,4 +1,4 @@
-"""Facturación de un suministro: periodo en curso, cierre y factura anterior (DISENO §5.2).
+"""Facturación de un suministro: periodo en curso, cierre y factura anterior.
 
 Cada suministro (subentrada) tiene un coordinador que, cada 15 minutos:
 
@@ -145,7 +145,7 @@ DIAS_RECALCULO_INCOMPLETA = 30
 UMBRAL_HORAS_INCOMPLETA = 24
 # Días que puede adelantarse la lectura real respecto al corte supuesto del periodo.
 MARGEN_LECTURA_DIAS = 7
-# Horas posteriores a la última publicada por la fuente («pendientes», v1.4): no son consumo 0, la fuente
+# Horas posteriores a la última publicada por la fuente («pendientes», v2.0): no son consumo 0, la fuente
 # aún no las ha dado. Se estiman (provisionales) mientras el retraso sea el normal de la fuente; pasado
 # ese retraso ya no se espera que lleguen pronto y cuentan como huecos (0 kWh, «consumo incompleto»).
 RETRASO_NORMAL_MEDIDOR = timedelta(hours=24)
@@ -328,8 +328,8 @@ class DatosFacturacion:
     ajuste: Ajuste | None = None
     kwh_medido_bruto: Decimal = Decimal(0)  # sin calibrar, para la calibración
     horas_medidas: int = 0
-    kwh_hoy: Decimal = Decimal(0)  # medido hoy hasta la última hora completa (resumen §8)
-    # v1.4: horas que la fuente aún no ha publicado (incluidas en horas_sin_consumo) y hasta cuándo hay.
+    kwh_hoy: Decimal = Decimal(0)  # medido hoy hasta la última hora completa (para el resumen)
+    # v2.0: horas que la fuente aún no ha publicado (incluidas en horas_sin_consumo) y hasta cuándo hay.
     horas_pendientes: int = 0
     datos_hasta: datetime | None = None  # fin (local) de la última hora con dato de la fuente
     provisional: bool = False  # hay horas estimadas (pendientes) o del medidor sin confirmar por Datadis
@@ -396,7 +396,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         self._escrito: tuple | None = None  # (primera hora, última hora, acumulado) ya escritos
         # Cierre de periodos (actualización) frente a conciliar o fijar el corte: los dos leen
         # `corte_actual` y `cerradas`, esperan al recorder y luego escriben; sin candado una
-        # factura introducida a mitad de un cierre dejaba periodos solapados (auditoría 20-oct M2).
+        # factura introducida a mitad de un cierre dejaría periodos solapados.
         self._candado = asyncio.Lock()
         # Una sola consulta a la CNMC a la vez (arranque, 04:10, factura nueva, lote ZIP).
         self._candado_cnmc = asyncio.Lock()
@@ -417,7 +417,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
     def datos(self) -> dict[str, Any]:
         return dict(self.subentrada.data)
 
-    # --- fuente del consumo (v1.4) -----------------------------------------------------
+    # --- fuente del consumo (v2.0) -----------------------------------------------------
 
     @property
     def tipo_fuente(self) -> str:
@@ -609,7 +609,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         if previa == firma:
             return
         self._estado["fuente_aplicada"] = firma
-        if previa is None:  # primera carga (o Store de antes de la v1.4): nada que revisar
+        if previa is None:  # primera carga (o Store de antes de la v2.0): nada que revisar
             self._guardar()
             return
         _LOGGER.info(
@@ -671,7 +671,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             self._escrito = None
         self._guardar()
 
-    # --- Shelly (opción C) -----------------------------------------------------------
+    # --- Shelly ----------------------------------------------------------------------
 
     @property
     def usa_shelly(self) -> bool:
@@ -1646,7 +1646,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             },
         )
 
-    # --- bono y calibración (F4) -------------------------------------------------------
+    # --- bono y calibración ------------------------------------------------------------
 
     def _dias_emision(self) -> int:
         return int(self.datos.get(CONF_DIAS_EMISION, DEFAULT_DIAS_EMISION))
@@ -1760,7 +1760,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
         }
 
     async def async_periodos_pagados(self) -> list[PeriodoPagado]:
-        """Periodos cerrados con lo pagado y lo que habría costado el PVPC sin bono (§8 bis).
+        """Periodos cerrados con lo pagado y lo que habría costado el PVPC sin bono.
 
         Sin bono: la diferencia entre las dos estimaciones del motor con el mismo consumo
         horario (sin y con bono) se suma a lo pagado, así el error del medidor se cancela.
@@ -2106,7 +2106,7 @@ class FacturacionSuministro(DataUpdateCoordinator[DatosFacturacion]):
             d: v for d, v in dias_valle.items() if inicio - timedelta(days=DIAS_HISTORIAL) <= d <= corte
         }
         inicial, cambios = contratos_del_periodo(self.datos, inicio, corte)
-        if sin_bono:  # el mismo periodo en el PVPC sin bono social (comparador, §8 bis)
+        if sin_bono:  # el mismo periodo en el PVPC sin bono social (comparador)
             arrastre = 0
             inicial = replace(inicial, bono=Bono.NINGUNO, limite_anual_kwh=None)
             cambios = {d: replace(s, bono=Bono.NINGUNO, limite_anual_kwh=None) for d, s in cambios.items()}

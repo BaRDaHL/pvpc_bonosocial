@@ -79,7 +79,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 async def _async_tarjeta(hass: HomeAssistant) -> None:
     """Registra la tarjeta en cada alta de entrada: si se borró la integración (lo que quita el
-    recurso) y se vuelve a añadir sin reiniciar HA, `async_setup` no se repite (T4)."""
+    recurso) y se vuelve a añadir sin reiniciar HA, `async_setup` no se repite."""
     try:
         await async_registrar_tarjeta(hass)
     except Exception:  # la tarjeta nunca debe impedir que arranquen los sensores
@@ -90,7 +90,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: PVPCConfigEntry) -> bool
     """Set up pvpc hourly pricing from a config entry."""
     await _async_tarjeta(hass)
     if origen := entry.data.get(CONF_IMPORTAR):
-        # Antes de leer la configuración y de cargar las plataformas (DISENO §9.2).
+        # Antes de leer la configuración y de cargar las plataformas.
         await async_importar(hass, entry, origen)
         hass.config_entries.async_update_entry(
             entry, data={k: v for k, v in entry.data.items() if k != CONF_IMPORTAR}

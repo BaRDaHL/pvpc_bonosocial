@@ -473,7 +473,7 @@ class ElecPricesDataUpdateCoordinator(  # pylint: disable=too-few-public-methods
             self.async_update_listeners()
 
     def _vigilar_periodos(self, historico: HistoricoPrecios, nuevos: list[date]) -> None:
-        """Nivel 3 de DISENO §3.3: aviso si la regla y el TEU no coinciden y si el TEU no casa con
+        """Aviso si la regla y el TEU no coinciden y si el TEU no casa con
         la tabla de peajes (tabla desfasada).
 
         Se mira todo el histórico guardado, no solo los días nuevos: el relleno trae días viejos

@@ -1,4 +1,4 @@
-"""Resumen de precios por notificación (DISENO §8.3): datos, envío y programación.
+"""Resumen de precios por notificación: datos, envío y programación.
 
 El texto lo genera `resumen.py` (Python puro). Aquí se sacan los precios del histórico
 (con el TEU para saber qué días son valle completo), el consumo y la factura del
@@ -94,7 +94,7 @@ def dia_precios(historico: HistoricoPrecios, dia: date) -> DiaPrecios | None:
 
 
 def laborables_anteriores(historico: HistoricoPrecios, dia: date) -> list[DiaPrecios]:
-    """Los 5 días más recientes antes de `dia` que no son valle completo (DISENO §8.2)."""
+    """Los 5 días más recientes antes de `dia` que no son valle completo."""
     out: list[DiaPrecios] = []
     d = dia
     for _ in range(31):

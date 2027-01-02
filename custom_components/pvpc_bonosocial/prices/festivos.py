@@ -13,7 +13,7 @@ así que el calendario se reduce a fechas fijas más el 6 de enero:
 - Si un día cae en fin de semana ya es P3 por ser sábado o domingo.
 
 En los días con precio publicado manda además el peaje real de cada hora (TEU del
-archivo 70 de ESIOS) y cualquier diferencia se avisa en Repairs (DISENO §3.3).
+archivo 70 de ESIOS) y cualquier diferencia se avisa en Repairs.
 """
 
 from __future__ import annotations

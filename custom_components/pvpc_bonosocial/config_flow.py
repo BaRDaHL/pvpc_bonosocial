@@ -312,7 +312,7 @@ class TariffSelectorConfigFlow(ConfigFlow, domain=DOMAIN):
         return await self.async_step_user()
 
     async def async_step_importar_pvpc_next(self, user_input: dict[str, Any] | None = None):
-        """Importar PVPC Next (DISENO §9.2, camino del alta): resumen y copia de seguridad."""
+        """Importar PVPC Next (camino del alta): resumen y copia de seguridad."""
         origen = entrada_a_importar(self.hass)
         if origen is None:
             return self.async_abort(reason="sin_pvpc_next")

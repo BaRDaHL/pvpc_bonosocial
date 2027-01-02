@@ -1,4 +1,4 @@
-# Repositorio público: validación de Home Assistant (hassfest) y de HACS.
+# Validación de Home Assistant (hassfest) y de HACS.
 name: Validar
 
 on:

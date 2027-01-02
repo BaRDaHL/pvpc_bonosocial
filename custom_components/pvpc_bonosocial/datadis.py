@@ -1,4 +1,4 @@
-"""Cliente mínimo de Datadis y lectura de su curva horaria (DISENO §5.1 C, F7).
+"""Cliente mínimo de Datadis y lectura de su curva horaria.
 
 Datadis da el consumo horario oficial del contador con el usuario y la contraseña del
 titular. Es **opcional**: si no da datos o los da mal, todo sigue funcionando con el medidor.
@@ -15,16 +15,16 @@ titular. Es **opcional**: si no da datos o los da mal, todo sigue funcionando co
 - Días de cambio de hora (sin documentación oficial accesible): se aceptan los dos formatos.
   Secuencial (`01:00`…`23:00` el día de 23 h y `01:00`…`25:00` el de 25 h) y **hora de reloj**
   (`01:00`, `03:00`…`24:00` el de 23 h, como la API de UFD según pvpc_energy; y una etiqueta
-  repetida el de 25 h, que es lo que rechazó la instalación real el 25-oct-2026). En hora de reloj
+  repetida el de 25 h, que también se ha visto en la práctica). En hora de reloj
   las horas se asignan por orden: de las dos repetidas, la primera en llegar es la de verano. Un día
   de 23 h con 24 valores (relleno en la hora que no existe) se acepta si el relleno vale 0; uno de
-  25 h con las 24 etiquetas 01…24 trae las dos horas repetidas sumadas en la 02 (UFD, curva real de
-  oct-2025 y oct-2026 bajada el 24-nov-2026: la 02 vale el doble que cualquier otra madrugada); se
+  25 h con las 24 etiquetas 01…24 trae las dos horas repetidas sumadas en la 02 (así lo
+  manda UFD: la 02 vale el doble que cualquier otra madrugada); se
   reparte a medias entre las dos y el día queda completo. Con menos valores se guarda sin la hora
   ambigua (queda un hueco, no se pierde el día).
 - La fila suelta `00:00` a 0 que manda alguna distribuidora se descarta (no el día).
 - Comprobaciones antes de usar nada: horas duplicadas, horas fuera del día y días copiados de
-  otro (el export de sep-2026 del titular traía el 1-sep repetido 30 veces). El motivo de un día
+  otro (se ha visto un export con el mismo día repetido 30 veces). El motivo de un día
   rechazado se guarda como código («horas_repetidas:1,2,2,3..23», con el patrón de etiquetas sin kWh
   para ver en el diagnóstico qué llegó) y se enseña en el idioma de HA con `texto_motivo`.
 """
@@ -43,6 +43,7 @@ from typing import Any
 
 import aiohttp
 
+from .fallos import sin_url
 from .prices.aiopvpc.const import REFERENCE_TZ
 from .prices.historico import horas_del_dia, medianoche_utc
 
@@ -150,7 +151,7 @@ async def async_login(session: aiohttp.ClientSession, usuario: str, clave: str) 
                 raise CredencialesInvalidas("Usuario o contraseña de Datadis incorrectos")
             raise DatadisNoResponde(f"Login: HTTP {resp.status}")
     except (TimeoutError, aiohttp.ClientError) as exc:
-        raise DatadisNoResponde(f"Login: {exc}") from exc
+        raise DatadisNoResponde(f"Login: {sin_url(exc)}") from None
 
 
 async def _get(session: aiohttp.ClientSession, token: str, ruta: str, params: Mapping[str, Any]) -> Any:
@@ -167,7 +168,7 @@ async def _get(session: aiohttp.ClientSession, token: str, ruta: str, params: Ma
                 raise DatadisNoResponde(f"{ruta}: HTTP {resp.status}")
             return await resp.json(content_type=None)
     except (TimeoutError, aiohttp.ClientError, ValueError) as exc:
-        raise DatadisNoResponde(f"{ruta}: {exc}") from exc
+        raise DatadisNoResponde(f"{ruta}: {sin_url(exc)}") from None
 
 
 def _lista(respuesta: Any, clave: str) -> list[dict]:
@@ -413,7 +414,9 @@ def curva(registros: Iterable[Mapping[str, Any]]) -> Curva:
             hora = int(str(r["time"]).split(":")[0])
             kwh = _kwh(r.get("consumptionKWh", 0))
         except (KeyError, ValueError, TypeError) as exc:  # TypeError: registro que no es un objeto
-            _LOGGER.debug("Datadis: registro descartado (%s): %s", exc, r)
+            # Solo los nombres de los campos: los valores llevan el CUPS.
+            campos = ", ".join(map(str, r)) if isinstance(r, Mapping) else type(r).__name__
+            _LOGGER.debug("Datadis: registro descartado (%s); trae: %s", type(exc).__name__, campos)
             continue
         real = str(r.get("obtainMethod", "Real")).lower().startswith("real")
         por_dia[dia].append((hora, orden, kwh, real))

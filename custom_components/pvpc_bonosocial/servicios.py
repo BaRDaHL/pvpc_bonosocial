@@ -1,5 +1,5 @@
-"""Servicios: `conciliar_factura`, `leer_facturas` y `exportar_facturas` (F4), `enviar_resumen` (F5) y
-`comparar_tarifas` (F8)."""
+"""Servicios: `conciliar_factura`, `leer_facturas` y `exportar_facturas`, `enviar_resumen` y
+`comparar_tarifas`."""
 
 from __future__ import annotations
 
@@ -235,7 +235,7 @@ ESQUEMA_COMPARAR = vol.Schema(
 
 
 async def _async_comparar(call: ServiceCall) -> ServiceResponse:
-    """Comparativa de tarifas del suministro (DISENO §8 bis)."""
+    """Comparativa de tarifas del suministro."""
     comparador = _subentrada_de(call.hass, call.data["suministro"], "comparadores")
     resultado = await comparador.async_comparar(
         destino=call.data.get("destino"), notificar=call.data["notificacion"], enviar=call.data["enviar"]

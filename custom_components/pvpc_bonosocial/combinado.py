@@ -1,4 +1,4 @@
-"""Medidor + Datadis (fuente «ambos», v1.4): la curva oficial y el medidor para lo que aún no ha llegado.
+"""Medidor + Datadis (fuente «ambos», v2.0): la curva oficial y el medidor para lo que aún no ha llegado.
 
 Python puro, sin HA.
 
@@ -24,7 +24,7 @@ from .engine.vivo import Ajuste
 
 DIAS_CALIBRACION = 28  # días completos comunes que se usan como mucho (los más recientes)
 MIN_DIAS_CALIBRACION = 3
-UMBRAL_DESACUERDO = Decimal("0.10")  # ±10 % (DISENO §5.1: comprobación diaria con Datadis)
+UMBRAL_DESACUERDO = Decimal("0.10")  # ±10 % (comprobación diaria con Datadis)
 
 
 @dataclass

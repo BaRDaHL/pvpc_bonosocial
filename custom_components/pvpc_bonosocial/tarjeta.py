@@ -1,4 +1,4 @@
-"""Sirve la tarjeta «PVPC + Bono Social» y la carga en el frontend (DISENO §7).
+"""Sirve la tarjeta «PVPC + Bono Social» y la carga en el frontend.
 
 El `.js` va empaquetado con Lit de versión fija (código fuente en `frontend/` del
 repositorio): no se descarga nada. No hay que añadir el recurso a mano:
@@ -7,7 +7,7 @@ repositorio): no se descarga nada. No hay que añadir el recurso a mano:
   Lovelace** (`/pvpc_bonosocial/pvpc-bono-social-card.js?v=<versión>`), que el frontend carga
   en orden con el resto de tarjetas. La v1.0/1.1 usaba `frontend.add_extra_js_url`, que se
   carga en paralelo con la app: tras un Ctrl+F5 o en la app del móvil la tarjeta se quedaba a
-  veces en «Error de configuración» (13-oct-2026).
+  veces en «Error de configuración».
 - En modo YAML no se pueden tocar los recursos: se sigue usando `add_extra_js_url`.
 
 Al eliminar la integración se quita el recurso. Si se vuelve a añadir sin reiniciar HA, el alta

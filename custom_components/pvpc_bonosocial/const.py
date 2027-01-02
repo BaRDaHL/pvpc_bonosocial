@@ -10,21 +10,21 @@ DOMAIN = "pvpc_bonosocial"
 ENTRY_VERSION = 2
 # 2.2: el token de ESIOS vive solo en entry.data. 2.3: la potencia de la entrada (altas anteriores a la
 # v1.2.2) vive solo en entry.data; desde la v1.2.2 solo se pide al añadir el suministro.
-# (v1.4: lo nuevo de las subentradas, la estadística fija de Datadis y el UUID del medidor, se completa
+# (v2.0: lo nuevo de las subentradas, la estadística fija de Datadis y el UUID del medidor, se completa
 # al arrancar, sin cambiar de versión: migracion.async_completar_subentradas.) 2.4 (v2.0): fuera la
 # frecuencia de actualización de las cuentas atrás, que pasan a ser marcas de tiempo.
 ENTRY_MINOR_VERSION = 4
 
-# Subentradas «Suministro» (DISENO §2.1)
+# Subentradas «Suministro»
 SUBENTRY_SUMINISTRO = "suministro"
-# Subentradas «Datadis» (F7): usuario, contraseña y suministro de datadis.es
+# Subentradas «Datadis»: usuario, contraseña y suministro de datadis.es
 SUBENTRY_DATADIS = "datadis"
 CONF_DATADIS_USUARIO = "usuario"
 CONF_DATADIS_CLAVE = "clave"
 CONF_DATADIS_SUMINISTRO = "suministro_datadis"  # {cups, distributorCode, pointType}
-# Id de la estadística de energía de la cuenta, fijado al crearla (v1.4): no depende del título.
+# Id de la estadística de energía de la cuenta, fijado al crearla (v2.0): no depende del título.
 CONF_DATADIS_ESTADISTICA = "estadistica"
-# Subentradas «Resumen por notificación» (DISENO §8): una por destino
+# Subentradas «Resumen por notificación»: una por destino
 SUBENTRY_RESUMEN = "resumen"
 CONF_DESTINO = "destino"
 CONF_SUMINISTRO = "suministro"
@@ -53,7 +53,7 @@ CONF_DIAS_EMISION = "dias_hasta_emision"
 CONF_ALQUILER = "alquiler_contador_eur_mes"
 # kWh con descuento no consumidos acumulados antes de la primera factura que conozca la integración
 CONF_ARRASTRE_INICIAL = "arrastre_inicial_kwh"
-CONF_CODIGO_POSTAL = "codigo_postal"  # solo para el comparador de tarifas (§8 bis)
+CONF_CODIGO_POSTAL = "codigo_postal"  # solo para el comparador de tarifas
 CONF_COMPARAR_MENSUAL = "comparar_mensual"
 # Histórico de comparativas: si en el mes no se ha comparado, comparar en silencio el último día.
 CONF_COMPARAR_FIN_MES = "comparar_fin_de_mes"
@@ -66,7 +66,7 @@ ENVIOS_COMPARADOR = ["siempre", "si_ahorra"]
 FORMATOS_COMPARADOR = ["completo", "breve"]
 # Segunda opinión de cada factura cerrada con el simulador de la CNMC (envía la curva horaria)
 CONF_SEGUNDA_OPINION = "segunda_opinion_cnmc"
-# Contratos anteriores del suministro (cambios a mitad de periodo, F7): lista de
+# Contratos anteriores del suministro (cambios a mitad de periodo): lista de
 # {"hasta": último día con ese contrato, potencias, bono y categoría}
 CONF_CONTRATOS_ANTERIORES = "contratos_anteriores"
 CAMPOS_CONTRATO = ("potencia_p1_kw", "potencia_p2_kw", "bono", "categoria")
@@ -77,7 +77,7 @@ CONF_SHELLY_IP = "shelly_ip"
 CONF_SHELLY_CANAL = "shelly_canal"
 CONF_SHELLY_FRECUENCIA = "shelly_frecuencia"
 FRECUENCIAS_SHELLY = ("diaria", "semanal", "desactivada")
-# Tipo de fuente del consumo (v1.4: el alta pregunta qué datos tiene el usuario).
+# Tipo de fuente del consumo (v2.0: el alta pregunta qué datos tiene el usuario).
 FUENTE_SENSOR = "sensor"  # un medidor de HA (Shelly, enchufe, pinza…)
 FUENTE_DATADIS = "datadis"  # la curva de una cuenta de Datadis de la integración
 FUENTE_AMBOS = "ambos"  # medidor para lo reciente y Datadis como dato oficial
@@ -103,7 +103,7 @@ DEFAULT_EN_CURSO = "estimar"
 DEFAULT_DIAS_EMISION = 5
 DEFAULT_ALQUILER = 0.81
 
-# entity_id de las entidades de precio: sensor.pvpc_bs_<sufijo> (decisión del titular: nombres
+# entity_id de las entidades de precio: sensor.pvpc_bs_<sufijo> (nombres
 # propios, cortos y en español; los de PVPC Next y la v0.2 se renombran al migrar). El
 # sufijo es también la clave de traducción del nombre visible.
 PREFIJO_ENTIDADES = "pvpc_bs_"

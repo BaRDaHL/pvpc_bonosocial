@@ -1,4 +1,4 @@
-"""Comprobación del consumo de HA con la memoria interna de un Shelly EM (opción C, F3).
+"""Comprobación del consumo de HA con la memoria interna de un Shelly EM.
 
 El Shelly EM de 1.ª generación guarda en su memoria la energía de cada 10 minutos de casi
 un año (`/emeter/<canal>/em_data.csv`, hora UTC de inicio de cada intervalo). Una vez al

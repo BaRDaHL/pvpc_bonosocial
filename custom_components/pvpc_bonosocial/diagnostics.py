@@ -1,4 +1,4 @@
-"""Diagnóstico de la integración (DISENO §10): lo necesario para depurar, sin datos personales.
+"""Diagnóstico de la integración: lo necesario para depurar, sin datos personales.
 
 La configuración se filtra con una **lista de permitidos** (`PUBLICO`): una clave que no esté
 ahí sale como `**REDACTED**`, así que una opción nueva queda oculta hasta que alguien decida
@@ -8,7 +8,8 @@ ocultan además las claves de `OCULTAR` con async_redact_data.
 Se ocultan el token de ESIOS, la IP del Shelly, el código postal, los destinos de las
 notificaciones (resumen y comparador), las credenciales y el suministro de Datadis (CUPS), el
 bono social y su categoría (dicen si el hogar es vulnerable y cómo es), y los nombres. Los
-avisos de la distribuidora que llegan de Datadis pasan por `sin_cups`.
+avisos de la distribuidora que llegan de Datadis pasan por `sin_cups`. Tampoco salen los kWh
+bonificados ni su arrastre, que delatan el bono.
 
 HA añade además los avisos de Reparaciones de la integración: de los no persistentes, solo su id. Los que
 llevan el nombre del suministro o importes no son persistentes, y `ISSUE_KEYS_TO_REDACT` los tapa en
@@ -89,6 +90,7 @@ from .const import (
     SUBENTRY_DATADIS,
     SUBENTRY_SUMINISTRO,
 )
+from .fallos import sin_cups
 from .flujo_datadis import CONF_REVISION
 from .importacion import CONF_IMPORTAR
 from .prices.aiopvpc.const import REFERENCE_TZ
@@ -177,19 +179,19 @@ OCULTAR = frozenset(
 ISSUE_KEYS_TO_REDACT = frozenset(
     {"suministro", "nombre", "titulo", "factura", "cnmc", "diferencia", "facturas", "cambios", "costes", "ip"}
 )
-# CUPS: ES + 16 dígitos + 2 letras de control, a veces con 2 caracteres más (punto frontera).
-_CUPS = re.compile(r"ES\d{16}[A-Z]{2}(?:\d[A-Z])?", re.IGNORECASE)
+# El id de la estadística de Datadis lleva el nombre de la cuenta (de serie, el final del CUPS).
+_ID_DATADIS = re.compile(r"(energia_datadis_)\w+")
 
 
-def sin_cups(texto: Any) -> Any:
-    """Tapa los CUPS de un texto (los avisos de la distribuidora pueden traerlo)."""
-    return _CUPS.sub(REDACTED, texto) if isinstance(texto, str) else texto
+def _sin_id(valor: Any) -> Any:
+    """Tapa el nombre de la cuenta en el id de la estadística de Datadis."""
+    return _ID_DATADIS.sub(rf"\1{REDACTED}", valor) if isinstance(valor, str) else valor
 
 
 def config_sin_datos_personales(datos: Mapping[str, Any]) -> dict[str, Any]:
     """Configuración para el diagnóstico: solo las claves de `PUBLICO`, sin las de `OCULTAR` dentro."""
     return {
-        k: async_redact_data(v, OCULTAR) if k in PUBLICO and k not in OCULTAR else REDACTED
+        k: _sin_id(async_redact_data(v, OCULTAR)) if k in PUBLICO and k not in OCULTAR else REDACTED
         for k, v in datos.items()
     }
 
@@ -239,7 +241,6 @@ def _suministro(facturacion: Any) -> dict[str, Any]:
                 "total": c.get("total"),
                 "total_estimado": c.get("total_estimado"),
                 "consumo": c.get("consumo"),
-                "bonificados": c.get("bonificados"),
                 "horas": c.get("horas"),
             }
             for c in facturacion.cerradas[-14:]
@@ -259,7 +260,6 @@ def _suministro(facturacion: Any) -> dict[str, Any]:
                 "provisional": d.provisional,
                 "horas_corregidas_shelly": d.horas_corregidas_shelly,
                 "ultima_hora_medida": d.ultima_hora_medida.isoformat() if d.ultima_hora_medida else None,
-                "arrastre_kwh": d.arrastre_kwh,
                 "acumulado": float(est.acumulado.total) if est and est.acumulado else None,
                 "prevision": float(est.prevision.total) if est else None,
                 "kwh_medidos": {p: float(v) for p, v in est.kwh_medidos.items()} if est else None,

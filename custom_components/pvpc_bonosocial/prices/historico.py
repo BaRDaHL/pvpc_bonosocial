@@ -1,7 +1,7 @@
 """Histórico propio de precios horarios: PCB y TEU de cada hora (archivo 70 de ESIOS).
 
 Sirve para recalcular facturas (el «coste de la energía» es Σ kWh·(PCB − TEU)), para
-saber el periodo real de cada hora y para la regla de colores (DISENO §3.4). Se descarga
+saber el periodo real de cada hora y para la regla de colores. Se descarga
 siempre del archivo 70 público, con token o sin él, y se guarda en un Store (~400 días,
 unos 100 KB). Los valores se guardan como texto para no perder decimales.
 """

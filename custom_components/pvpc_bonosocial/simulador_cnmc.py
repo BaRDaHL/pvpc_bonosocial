@@ -11,8 +11,8 @@ integración Enchufado, MIT):
    código postal y el bono social (tipo y categoría). Devuelve la factura con su desglose
    (`resultadoPVPC`).
 
-Privacidad: el CSV lleva un CUPS de ejemplo, no el del titular (la CNMC no lo comprueba;
-probado el 13-oct-2026). Se envían el consumo hora a hora del periodo, las potencias, el
+Privacidad: el CSV lleva un CUPS de ejemplo, no el del usuario (la CNMC no lo comprueba).
+Se envían el consumo hora a hora del periodo, las potencias, el
 código postal y el tipo de bono; por eso es una opción que se activa a mano.
 
 La CNMC no aplica el arrastre de kWh bonificables de periodos anteriores (lo dice en su
@@ -35,6 +35,7 @@ import aiohttp
 
 from .cnmc import CnmcNoResponde
 from .engine.factura import Bono
+from .fallos import sin_url
 
 URL_CURVA = "https://comparador.cnmc.gob.es/api/publico/facturaluz/cargar/curvaConsumo"
 URL_FACTURA = "https://comparador.cnmc.gob.es/api/publico/ofertas/pvpc"
@@ -234,7 +235,7 @@ async def async_simular(
                 raise CnmcNoResponde(f"Factura: HTTP {resp.status}")
             texto = await resp.text()
     except (aiohttp.ClientError, TimeoutError) as exc:
-        raise CnmcNoResponde(str(exc) or type(exc).__name__) from exc
+        raise CnmcNoResponde(sin_url(exc) or type(exc).__name__) from None
     try:
         datos = json.loads(texto)
     except ValueError as exc:

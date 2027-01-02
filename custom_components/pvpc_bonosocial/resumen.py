@@ -1,6 +1,6 @@
-"""Texto del resumen de precios por notificación (DISENO §8), en Python puro.
+"""Texto del resumen de precios por notificación, en Python puro.
 
-Reproduce el script del titular «PVPC Gráfico Telegram» (plantilla Jinja de HA):
+Formato del mensaje:
 
 - filas `🕖07 🟧🟧🟧🟧🟧🟧🟧🟧🟧 0,242`: reloj de la hora, barra de 1 a 10 cuadrados
   (precio / máximo del día, redondeo de Jinja) del color de su posición en el rango del día y
@@ -12,7 +12,7 @@ Reproduce el script del titular «PVPC Gráfico Telegram» (plantilla Jinja de H
 - todo dentro de un bloque de código salvo el título (va como título de Telegram), la media,
   el consumo y las franjas.
 
-Cambio respecto al script, decidido por el titular (DISENO §8.2): los días valle completos
+Los días valle completos
 se colorean frente a los 5 laborables anteriores y cada hora con la regla de su día. Además,
 en los laborables cada hora lleva la letra de su periodo tras la hora (P punta, L llano, V valle;
 las bolitas de colores confundían con los colores del precio).
@@ -184,7 +184,7 @@ class Opciones:
     franjas_hoy: int = 4
     franjas_manana: int = 3
     duracion: int = 3  # horas de cada franja
-    color_valle: str = "laborables"  # «laborables» (DISENO §8.2) o «dia»
+    color_valle: str = "laborables"  # «laborables» o «dia»
     markdown: bool = True  # bloque de código y negrita (Telegram); si no, texto plano
     mostrar_periodo: bool = True  # letra del periodo en los laborables
     formato: str = "barras"  # uno de FORMATOS_TABLA
@@ -221,7 +221,7 @@ def _cuartiles(valores: Sequence[Decimal]) -> tuple[Decimal, Decimal, Decimal]:
 
 
 def colores(dia: DiaPrecios, opciones: Opciones) -> list[str]:
-    """Color de cada hora (DISENO §8.2)."""
+    """Color de cada hora."""
     referencia = opciones.referencias.get(dia.dia) or []
     if dia.valle and opciones.color_valle == "laborables" and referencia:
         p25, p50, p75 = _cuartiles([p for d in referencia for p in d.precios])

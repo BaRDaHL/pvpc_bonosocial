@@ -1,4 +1,4 @@
-"""Comparador de tarifas de un suministro (DISENO §8 bis, F8): consulta, resultado y avisos.
+"""Comparador de tarifas de un suministro: consulta, resultado y avisos.
 
 Al pulsar el botón «Comparar tarifas» (o con el servicio `comparar_tarifas`, o una vez al mes
 si el usuario lo activa):
@@ -882,12 +882,12 @@ def _avisos_ordenados(r: Mapping[str, Any]) -> list[str]:
 
 
 def _leer_avisos(r: Mapping[str, Any], t: Mapping[str, Any]) -> str:
-    """Bajo el veredicto, siempre (José, 9-nov): que lean los avisos; si está el del térmico, se nombra."""
+    """Línea bajo el veredicto que remite a los avisos; si está el del térmico, lo nombra."""
     return t["leer_avisos_termico"] if AVISO_BONO_TERMICO in _avisos_ordenados(r) else t["leer_avisos"]
 
 
 def _aviso_tg(aviso: str, x: str) -> str:
-    """Un aviso en MarkdownV2 con el formato de José; el emoji del principio, sin formato."""
+    """Un aviso en MarkdownV2; el emoji del principio, sin formato."""
     emoji, _, resto = x.partition(" ")
     if aviso in (AVISO_PIERDE_BONO, AVISO_BONO_TERMICO):
         return f"{emoji} *{_e(resto)}*"
@@ -1132,7 +1132,7 @@ def texto_telegram(r: Mapping[str, Any], nombre: str, idioma: str = "es", *, bre
     if breve:
         return "\n".join(lineas)
     # Avisos y, justo debajo, el de confirmar precios; la nota de impuestos al final, en cursiva.
-    # Formato de José (9-nov): perder el bono y el térmico en negrita; la previsión subrayada hasta
+    # Perder el bono y el térmico en negrita; la previsión subrayada hasta
     # los dos puntos y en negrita lo que sigue; el resto, texto normal.
     lineas.append("")
     lineas += [_aviso_tg(aviso, _texto_aviso(aviso, r, t, idioma)) for aviso in _avisos_ordenados(r)]

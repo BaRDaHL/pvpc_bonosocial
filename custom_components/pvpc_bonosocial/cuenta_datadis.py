@@ -1,4 +1,4 @@
-"""Cuenta de Datadis (subentrada «Datadis», F7): descarga diaria y estadística de energía.
+"""Cuenta de Datadis (subentrada «Datadis»): descarga diaria y estadística de energía.
 
 Una vez al día (Datadis no deja repetir la misma consulta antes de 24 h: se pide cada 24 h 10 min y un
 registro común, que sobrevive a recrear la subentrada, impide repetir una idéntica) se descarga la curva
@@ -59,6 +59,7 @@ from .datadis import (
     texto_motivo,
 )
 from .estadistica import async_reescribir_periodo, metadatos_energia
+from .fallos import sin_cups
 from .idiomas import fecha, fecha_mes, idioma
 from .prices.aiopvpc.const import REFERENCE_TZ
 
@@ -149,7 +150,7 @@ def id_estadistica_energia(nombre: str) -> str:
 
 
 def estadistica_de(subentrada: ConfigSubentry) -> str:
-    """Estadística de energía de una cuenta: la fijada en la subentrada (desde la v1.4) o, en una
+    """Estadística de energía de una cuenta: la fijada en la subentrada (desde la v2.0) o, en una
     subentrada anterior aún sin migrar, la que sale de su título."""
     return subentrada.data.get(CONF_DATADIS_ESTADISTICA) or id_estadistica_energia(subentrada.title)
 
@@ -270,7 +271,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
             "dias_incompletos": dict(self._estado.get("incompletos") or {}),
             "meses_pendientes": sorted(self._estado.get("meses_pendientes") or {}),
             "estadistica": self.estadistica_id,
-            "detalle_error": self._estado.get("detalle_error"),
+            "detalle_error": sin_cups(self._estado.get("detalle_error")),
             "historico": self._resumen_historico(),
         }
 
@@ -359,7 +360,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
                 ultima_consulta=ahora.isoformat(),
                 proxima_consulta=(ahora + ENTRE_CONSULTAS).isoformat(),
                 error=None,
-                detalle_error="; ".join(dict.fromkeys(respuesta.errores))[:300] or None,
+                detalle_error=sin_cups("; ".join(dict.fromkeys(respuesta.errores)))[:300] or None,
             )
             await self._async_guardar_curva(await self._async_curva(respuesta.registros))
             self._quitar_pendientes(hechos)
@@ -513,7 +514,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
         return Respuesta()
 
     async def _async_contar_horas(self) -> None:
-        """Store de antes de la v1.4: `horas_importadas` sumaba las horas de cada consulta (con el solape,
+        """Store de antes de la v2.0: `horas_importadas` sumaba las horas de cada consulta (con el solape,
         muchas veces la misma). Se cuentan una vez las horas que hay de verdad en la estadística."""
         por_dia: dict[str, int] = {}
         if "recorder" in self.hass.config.components:
@@ -542,6 +543,7 @@ class CuentaDatadis(DataUpdateCoordinator[dict[str, Any]]):
         self._estado.pop("horas_importadas", None)
 
     def _fallo(self, error: str, detalle: str, proxima: datetime) -> None:
+        detalle = sin_cups(detalle)
         _LOGGER.info("%s: Datadis no disponible (%s)", self.subentrada.title, detalle)
         self._estado.update(error=error, detalle_error=detalle, proxima_consulta=proxima.isoformat())
 

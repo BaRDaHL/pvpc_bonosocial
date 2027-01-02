@@ -10,10 +10,10 @@ su aviso de copyright, y abajo se indican los cambios hechos aquí.)
    Copyright (c) 2026 privatecoder. MIT License.
    Version included: 2.3.0 (commit f3b5049, 27 Jul 2026).
    Files: custom_components/pvpc_bonosocial/{__init__,config_flow,const,
-   helpers,sensor}.py, prices/coordinator.py, translations/ and part of tests/.
+   helpers,sensor}.py, prices/coordinator.py and translations/.
    Changes: structure (prices/), domain pvpc_next → pvpc_bonosocial, default
    name, translation texts, key "very cheap" → "very_cheap" (the old one is
-   still accepted), formatting (ruff) and test adaptation.
+   still accepted) and formatting (ruff).
    PVPC Next derives from Home Assistant's official pvpc_hourly_pricing
    integration (https://github.com/home-assistant/core), Copyright Home
    Assistant contributors, Apache License 2.0.
@@ -22,20 +22,19 @@ su aviso de copyright, y abajo se indican los cambios hechos aquí.)
    Copyright (c) 2020 Eugenio Panadero. MIT License.
    The fork shipped with PVPC Next (modified by privatecoder, MIT) is included
    in custom_components/pvpc_bonosocial/prices/aiopvpc/ with its LICENSE.
-   Changes here: import paths, zip(strict=True), formatting, periods from our
-   own calendar and from the toll published by ESIOS (TEU).
+   Changes here: import paths, zip(strict=True), formatting, periods from
+   the integration's calendar and from the toll published by ESIOS (TEU).
 
 3. comparador-luz-gas — https://github.com/nuncaeslupus/comparador-luz-gas
    Copyright (c) 2026 nuncaeslupus. MIT License.
    Taken: the list of parameters required by the CNMC comparator API
    (custom_components/pvpc_bonosocial/cnmc.py, rewritten for aiohttp and with
-   real consumption per period) and a recorded response of that API
-   (tests/fixtures/cnmc/ofertas_electricidad.json, unchanged).
+   real consumption per period).
 
 4. Lit 3.2.1 — https://lit.dev
    Copyright Google LLC. BSD-3-Clause License.
    Bundled inside the card (custom_components/pvpc_bonosocial/frontend/
    pvpc-bono-social-card.js), with its license notice at the end of the file.
 
-No external dependencies: the holiday calendar is our own (prices/festivos.py).
+No external dependencies: the holiday calendar is the integration's own (prices/festivos.py).
 Price data: Red Eléctrica (REE) / ESIOS, with attribution.

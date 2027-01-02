@@ -1,4 +1,4 @@
-"""Fuente de consumo de cada suministro: seguir los renombrados y completar las subentradas (v1.4).
+"""Fuente de consumo de cada suministro: seguir los renombrados y completar las subentradas (v2.0).
 
 - **Renombrados.** El medidor se guarda por su `entity_id` y, además, por la entrada del registro de
   entidades (UUID, `CONF_FUENTE_REGISTRO`), que no cambia al renombrar la entidad. Al arrancar se
@@ -6,7 +6,7 @@
   integración cargada se escucha el registro y un renombrado actualiza la subentrada (lo que recarga la
   entrada). HA ya traslada las estadísticas al id nuevo (recorder/entity_registry.py), así que el
   consumo sigue llegando con el nombre nuevo.
-- **Subentradas de antes de la v1.4**, sin cambiar la versión de la entrada (así una vuelta atrás a la
+- **Subentradas de antes de la v2.0**, sin cambiar la versión de la entrada (así una vuelta atrás a la
   v1.3 sigue funcionando): las cuentas de Datadis fijan el id de su estadística (el que ya usaban, el de
   su título) y los suministros con medidor guardan su UUID. Un suministro con fuente «estadística» que
   apunta a la de una cuenta de Datadis de la integración pasa a «datadis» (misma fuente, mismas cifras).

@@ -18,7 +18,7 @@ from .importacion import CONF_COPIA, CONF_IMPORTAR, ISSUE_IMPORTAR, config_impor
 
 
 class ImportarPvpcNextFlow(RepairsFlow):
-    """Importar PVPC Next con la integración ya cargada (DISENO §9.2, camino Repairs)."""
+    """Importar PVPC Next con la integración ya cargada (camino Repairs)."""
 
     def __init__(self, data: dict[str, Any]) -> None:
         self._entry_id: str = data["entry_id"]

@@ -1,5 +1,5 @@
 /**
- * Tarjeta «PVPC + Bono Social» (DISENO §7).
+ * Tarjeta «PVPC + Bono Social».
  *
  * Precio actual, mínimos y máximos, gráfica de hoy y mañana y la factura en texto. Los
  * mínimos, máximos y la gráfica siguen el aspecto de `pvpc-hourly-pricing-card` (escalones por
@@ -15,7 +15,7 @@
 
 import { LitElement, css, html, nothing, svg } from "lit";
 
-const VERSION = "2.2.1";
+const VERSION = "2.2.2";
 const ETIQUETA = "pvpc-bono-social-card";
 const COLORES = ["var(--pvpc-bs-verde)", "var(--pvpc-bs-amarillo)", "var(--pvpc-bs-naranja)", "var(--pvpc-bs-rojo)"];
 const COLOR_PERIODO = { P1: 3, P2: 2, P3: 0 };
@@ -1079,7 +1079,7 @@ class PvpcBonoSocialCard extends LitElement {
     return { tarjeta: TEXTOS, editor: TEXTOS_EDITOR };
   }
 
-  /** Configuración inicial al añadir la tarjeta (la que eligió el titular, 13-oct-2026). */
+  /** Configuración inicial al añadir la tarjeta. */
   static getStubConfig(hass) {
     return {
       entity: entidadPrecio(hass) || "sensor.pvpc_bs_precio",
@@ -1564,12 +1564,12 @@ class PvpcBonoSocialCard extends LitElement {
             )}
           </div>`
         : nothing}
-      ${/* Orden de José (9-nov); el del térmico destacado y solo de agosto a diciembre. */ ""}
+      ${/* En orden fijo; el del térmico, destacado y solo de agosto a diciembre. */ ""}
       ${[...avisos]
         .filter((a) => c.avisos[a] && (a !== "bono_termico" || termicoVisible))
         .sort((x, y) => ordenAviso(x) - ordenAviso(y))
         .map((a) => {
-          // Formato de José (9-nov): perder el bono y el térmico en negrita; la previsión subrayada
+          // Perder el bono y el térmico en negrita; la previsión subrayada
           // hasta los dos puntos y en negrita lo que sigue.
           const x = textoAviso(a);
           const i = x.indexOf(": ");
@@ -1577,7 +1577,7 @@ class PvpcBonoSocialCard extends LitElement {
           if (a === "pierde_bono") return html`<div class="anexo-nota"><b>⚠️ ${x}</b></div>`;
           if (a === "prevision_volatil" && i > 0)
             return html`<div class="anexo-nota">⚠️ <u>${x.slice(0, i)}</u>: <b>${x.slice(i + 2)}</b></div>`;
-          // Los informativos con ℹ️ (José, 9-nov).
+          // Los informativos, con ℹ️.
           const info = ["cobertura_incompleta", "datos_extrapolados", "revision_precios"].includes(a);
           return html`<div class="anexo-nota">${info ? "ℹ️" : "⚠️"} ${x}</div>`;
         })}

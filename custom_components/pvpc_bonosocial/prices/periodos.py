@@ -1,4 +1,4 @@
-"""Periodo de energía de cada hora a partir del TEU publicado por ESIOS (DISENO §3.3).
+"""Periodo de energía de cada hora a partir del TEU publicado por ESIOS.
 
 El TEU del archivo 70 es el peaje + cargo de energía que se aplicó a esa hora, en €/MWh
 con 2 decimales. Comparándolo con la tabla de peajes vigente en la fecha

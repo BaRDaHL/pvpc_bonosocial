@@ -1,6 +1,6 @@
-"""Flujo de las subentradas «Suministro» (DISENO §2.1): alta, reconfiguración y factura real.
+"""Flujo de las subentradas «Suministro»: alta, reconfiguración y factura real.
 
-El alta pregunta de dónde sale el consumo (v1.4): un medidor de HA (sus estadísticas horarias),
+El alta pregunta de dónde sale el consumo (v2.0): un medidor de HA (sus estadísticas horarias),
 Datadis (la curva oficial de una cuenta de Datadis de la integración, que se puede crear en el mismo
 flujo), las dos cosas (Datadis como dato oficial y el medidor para lo reciente), ninguna (solo
 facturas: previsión aproximada) o, como opción avanzada, una estadística externa (`dominio:objeto`).
@@ -976,7 +976,7 @@ class SuministroSubentryFlow(ConfigSubentryFlow):
                         comprobar=False,
                     )
                 except ValueError:
-                    _LOGGER.warning("Factura %s del ZIP no válida (%s – %s)", nombre, f.inicio, f.fin)
+                    _LOGGER.warning("Una factura del ZIP no es válida (%s – %s)", f.inicio, f.fin)
                     fallidas.append(nombre)
                 else:
                     hechas += 1
@@ -1187,7 +1187,7 @@ class Subida:
         try:
             buenas, malas, no_reales = leer_csv(contenido)
         except CsvNoReconocido as exc:
-            _LOGGER.info("CSV de facturas no reconocido (%s): %s", nombre, exc)
+            _LOGGER.info("CSV de facturas no reconocido: %s", exc)
             self.malas.append((nombre, "csv_no_reconocido"))
             return
         self.buenas += [(f"{nombre} · {n}", f) for n, f in buenas]
@@ -1202,7 +1202,7 @@ class Subida:
         try:
             factura = leer_factura(contenido)
         except FacturaNoReconocida as exc:
-            _LOGGER.info("PDF de factura no reconocido (%s): %s", nombre, exc)
+            _LOGGER.info("PDF de factura no reconocido: %s", exc)
             self.malas.append((nombre, "pdf_no_reconocido"))
             return
         if factura.total < 0:

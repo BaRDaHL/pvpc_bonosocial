@@ -3,7 +3,7 @@
 Reproduce línea a línea las facturas reales: cada línea se redondea a céntimos
 (mitad hacia arriba) y el total es la suma de líneas. Python puro, sin Home Assistant.
 
-Convenciones (verificadas con facturas reales, ver docs/DISENO.md §4):
+Convenciones (verificadas con facturas reales):
 - Periodo «X a Y»: el día X está excluido y el Y incluido.
 - Potencia y energía se parten en tramos en cada 1 de enero y en cada cambio de
   peajes; cada tramo prorratea por días con su año (365 o 366).

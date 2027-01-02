@@ -1,4 +1,4 @@
-"""Comparativa de tarifas con lo pagado en los últimos 12 meses (DISENO §8 bis, F8).
+"""Comparativa de tarifas con lo pagado en los últimos 12 meses.
 
 Funciones puras (sin Home Assistant):
 
@@ -41,7 +41,7 @@ AVISO_BONO_TERMICO = "bono_termico"  # con bono: cambiar antes del 31-dic pierde
 AVISO_PREVISION_VOLATIL = "prevision_volatil"  # la previsión de la CNMC sale de los futuros
 AVISO_REVISION_PRECIOS = "revision_precios"  # la mejor oferta revisa su precio cada cierto tiempo
 
-# Orden en que se muestran (José, 9-nov): bono, térmico, previsión, cobertura, días, revisión.
+# Orden en que se muestran: bono, térmico, previsión, cobertura, días, revisión.
 ORDEN_AVISOS = (
     AVISO_PIERDE_BONO,
     AVISO_BONO_PERDIDO,

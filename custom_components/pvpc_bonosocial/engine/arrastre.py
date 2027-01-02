@@ -1,7 +1,7 @@
 """Arrastre del bono social: kWh con descuento no consumidos (RD 897/2017, anexo I.1.b).
 
 «Se añadirá la energía no consumida con derecho a descuento de los periodos de facturación
-correspondientes a los doce meses completos anteriores». Modelo (DISENO §4.1):
+correspondientes a los doce meses completos anteriores». Modelo:
 
 - Si en un periodo se consume menos que su límite prorrateado, la diferencia (kWh enteros)
   queda como saldo, que caduca a los 12 meses del fin de ese periodo.
@@ -10,9 +10,8 @@ correspondientes a los doce meses completos anteriores». Modelo (DISENO §4.1):
 - Si se conoce la factura real (conciliada), manda lo que aplicó la COR: lo usado es
   «kWh bonificados − límite prorrateado».
 
-Con las facturas del titular, este modelo reproduce el caso de abr-jul-2025 (75 kWh
-sobrantes usados como 14 + 61). En oct-dic-2025 la COR retrasó y repartió el arrastre de
-otra forma: la conciliación corrige el saldo cuando la COR hace algo distinto.
+La COR puede retrasar o repartir el arrastre de otra forma: la conciliación corrige el saldo
+cuando hace algo distinto.
 """
 
 from __future__ import annotations

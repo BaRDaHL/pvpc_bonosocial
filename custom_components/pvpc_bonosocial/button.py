@@ -1,4 +1,4 @@
-"""Botón «Comparar tarifas» de cada suministro (DISENO §8 bis, F8)."""
+"""Botón «Comparar tarifas» de cada suministro."""
 
 from __future__ import annotations
 

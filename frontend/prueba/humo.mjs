@@ -1,4 +1,4 @@
-// Prueba de humo de la tarjeta (F7): la carga en Chromium con un HA simulado y comprueba que se
+// Prueba de humo de la tarjeta: la carga en Chromium con un HA simulado y comprueba que se
 // pinta sin errores en claro, oscuro, móvil e inglés, que no registra el nombre de la tarjeta
 // antigua y que solo se vuelve a dibujar cuando cambian sus entidades o empieza otra hora.
 // Uso: npm run humo (en frontend/; CHROMIUM=/ruta/al/chrome para usar otro navegador)
@@ -28,8 +28,8 @@ const base = `http://127.0.0.1:${servidor.address().port}/pagina.html`;
 
 
 const casos = [
-  { nombre: "claro", ancho: 500, q: "" , precio: "0,120", textos: ["PVPC", "Factura periodo en curso", "punta", "14:00 - 15:00", "Hora actual", "(12/08 - 13/09)", "Factura estimada (13/09 - 13/10): 98,20"] },
-  { nombre: "tarjeta_nueva", ancho: 500, q: "stub=1", precio: "0,120", textos: ["PVPC", "Factura periodo en curso", "Factura estimada"], sin: ["(12/08 - 13/09)"] },
+  { nombre: "claro", ancho: 500, q: "" , precio: "0,120", textos: ["PVPC", "Factura periodo en curso", "punta", "14:00 - 15:00", "Hora actual", "(01/09 - 01/10)", "Factura estimada (01/10 - 01/11): 98,20"] },
+  { nombre: "tarjeta_nueva", ancho: 500, q: "stub=1", precio: "0,120", textos: ["PVPC", "Factura periodo en curso", "Factura estimada"], sin: ["(01/09 - 01/10)"] },
   { nombre: "oscuro", ancho: 500, q: "oscuro=1", precio: "0,120", textos: ["20:00 - 21:00"] },
   { nombre: "factura_derecha", ancho: 500, q: "config=" + encodeURIComponent('{"factura":"below_chart_right"}'), precio: "0,120", textos: ["Factura periodo en curso", "Factura estimada"] },
   { nombre: "manana_por_precio", ancho: 500, q: "config=" + encodeURIComponent('{"colores":"precio_manana"}'), precio: "0,120", textos: ["Hora actual"] },
@@ -113,7 +113,7 @@ const casos = [
   })),
   // HA en hora peninsular y el navegador en otra zona: la hora en curso, «hoy» y «mañana» son
   // las de HA. 00:30 en Madrid = 23:30 del día anterior en Canarias y 22:30 en UTC.
-  { nombre: "zona_canarias", ancho: 500, q: "zona=Europe/Madrid", zonaNavegador: "Atlantic/Canary", fijo: "2026-10-20T00:30:00+02:00", precio: "0,120", textos: ["20/10/2026", "21/10/2026", "(13/09 - 20/10)"] },
+  { nombre: "zona_canarias", ancho: 500, q: "zona=Europe/Madrid", zonaNavegador: "Atlantic/Canary", fijo: "2026-10-20T00:30:00+02:00", precio: "0,120", textos: ["20/10/2026", "21/10/2026", "(01/10 - 20/10)"] },
   { nombre: "zona_utc", ancho: 500, q: "zona=Europe/Madrid", zonaNavegador: "UTC", fijo: "2026-10-20T00:30:00+02:00", precio: "0,120", textos: ["20/10/2026", "21/10/2026"] },
   // Y al revés: HA en Canarias y el navegador en Madrid (10:30 en Madrid = 09:30 en Canarias).
   { nombre: "zona_ha_canarias", ancho: 500, q: "zona=Atlantic/Canary", zonaNavegador: "Europe/Madrid", fijo: "2026-10-20T10:30:00+02:00", precio: "0,120", textos: [] },
@@ -499,7 +499,7 @@ for (const c of casos) {
       const [archivo, bytes] = await bajar("button.csv");
       if (archivo !== "pvpc_2026-04-14.csv") mal.push(`archivo ${archivo}`);
       if (bytes.subarray(0, 3).toString("hex") !== "efbbbf") mal.push("el CSV no lleva la marca UTF-8");
-      if (!bytes.toString("utf8").includes("Total (€)\r\n2026-02-12;2026-03-12;150,00")) mal.push("el CSV no es el del servicio");
+      if (!bytes.toString("utf8").includes("Total (€)\r\n2026-02-01;2026-03-01;150,00")) mal.push("el CSV no es el del servicio");
       const ancho = await pag.evaluate(() => document.documentElement.scrollWidth);
       if (ancho > c.ancho) mal.push(`la exportación se sale de la pantalla (${ancho} px)`);
     }
@@ -532,7 +532,7 @@ for (const c of casos) {
     const leer = llamadas.find(([s]) => s === "leer_facturas");
     if (JSON.stringify(leer?.[1]) !== JSON.stringify({ suministro: "d1", archivos: ["id-marzo.pdf", "id-facturas.zip"] }))
       mal.push(`leer_facturas ${JSON.stringify(leer)}`);
-    if (JSON.stringify(guardadas) !== JSON.stringify(["2026-02-12:351:150:false", "2026-03-12:350:180.55:true"]))
+    if (JSON.stringify(guardadas) !== JSON.stringify(["2026-02-01:351:150:false", "2026-03-01:350:180.55:true"]))
       mal.push(`conciliar_factura ${JSON.stringify(guardadas)}`);
     if (!(await anexo.innerText()).includes("2 facturas introducidas")) mal.push("sin «2 facturas introducidas»");
     // A mano, sin datos: no llama al servicio y dice qué falta.

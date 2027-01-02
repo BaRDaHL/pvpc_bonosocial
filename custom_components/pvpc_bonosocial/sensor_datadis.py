@@ -1,4 +1,4 @@
-"""Sensor de estado de cada cuenta de Datadis (F7)."""
+"""Sensor de estado de cada cuenta de Datadis."""
 
 from __future__ import annotations
 
